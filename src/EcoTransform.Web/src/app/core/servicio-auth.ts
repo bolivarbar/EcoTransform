@@ -1,0 +1,66 @@
+import { Injectable, computed, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { LoginRespuesta, LoginSolicitud, RolUsuario } from './modelos';
+
+/** Dirección base de la API de EcoTransform (puerto de desarrollo). */
+export const URL_API = 'http://localhost:5069/api';
+
+/**
+ * Servicio de autenticación: inicia y cierra sesión, guarda el token y los
+ * datos del usuario en el navegador, y permite consultar su rol.
+ */
+@Injectable({ providedIn: 'root' })
+export class ServicioAuth {
+  // Claves con las que se guarda la sesión en el navegador (localStorage).
+  private readonly claveToken = 'eco_token';
+  private readonly claveUsuario = 'eco_usuario';
+
+  // Sesión actual: null si no hay nadie autenticado.
+  private readonly _sesion = signal<LoginRespuesta | null>(this.leerSesionGuardada());
+
+  /** Datos de la sesión actual (solo lectura). */
+  readonly sesion = this._sesion.asReadonly();
+
+  /** Indica si hay un usuario autenticado con token vigente. */
+  readonly autenticado = computed(() => {
+    const s = this._sesion();
+    return s !== null && new Date(s.expira).getTime() > Date.now();
+  });
+
+  constructor(private http: HttpClient) {}
+
+  /** Envía el correo y la contraseña a la API y guarda la sesión si son correctos. */
+  iniciarSesion(datos: LoginSolicitud): Observable<LoginRespuesta> {
+    return this.http.post<LoginRespuesta>(`${URL_API}/auth/login`, datos).pipe(
+      tap(respuesta => {
+        localStorage.setItem(this.claveToken, respuesta.token);
+        localStorage.setItem(this.claveUsuario, JSON.stringify(respuesta));
+        this._sesion.set(respuesta);
+      })
+    );
+  }
+
+  /** Cierra la sesión: borra el token y los datos del usuario. */
+  cerrarSesion(): void {
+    localStorage.removeItem(this.claveToken);
+    localStorage.removeItem(this.claveUsuario);
+    this._sesion.set(null);
+  }
+
+  /** Indica si el usuario actual tiene alguno de los roles indicados. */
+  tieneRol(...roles: RolUsuario[]): boolean {
+    const s = this._sesion();
+    return s !== null && roles.includes(s.rol);
+  }
+
+  /** Lee la sesión guardada en el navegador (por ejemplo, al recargar la página). */
+  private leerSesionGuardada(): LoginRespuesta | null {
+    try {
+      const texto = localStorage.getItem(this.claveUsuario);
+      return texto ? (JSON.parse(texto) as LoginRespuesta) : null;
+    } catch {
+      return null;
+    }
+  }
+}

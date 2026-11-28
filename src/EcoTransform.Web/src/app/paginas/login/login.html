@@ -1,0 +1,38 @@
+<!-- Pantalla de inicio de sesión de EcoTransform -->
+<main class="contenedor-login">
+  <section class="tarjeta-login">
+    <h1>EcoTransform</h1>
+    <p class="subtitulo">Plataforma de economía circular</p>
+
+    <!-- Formulario: al enviarlo se llama al método ingresar() del componente -->
+    <form (ngSubmit)="ingresar()" #formulario="ngForm">
+      <label for="correo">Correo electrónico</label>
+      <input
+        id="correo"
+        name="correo"
+        type="email"
+        [(ngModel)]="correo"
+        required
+        autocomplete="username"
+        placeholder="usuario@ecotransform.com" />
+
+      <label for="contrasena">Contraseña</label>
+      <input
+        id="contrasena"
+        name="contrasena"
+        type="password"
+        [(ngModel)]="contrasena"
+        required
+        autocomplete="current-password" />
+
+      <!-- Mensaje de error cuando las credenciales no son válidas -->
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <button type="submit" [disabled]="formulario.invalid || cargando()">
+        {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
+      </button>
+    </form>
+  </section>
+</main>
