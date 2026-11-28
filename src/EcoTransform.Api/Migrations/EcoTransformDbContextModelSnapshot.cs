@@ -60,6 +60,9 @@ namespace EcoTransform.Api.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<int?>("RegistradoPorId")
+                        .HasColumnType("int");
+
                     b.Property<int>("TipoMaterialId")
                         .HasColumnType("int");
 
@@ -69,6 +72,8 @@ namespace EcoTransform.Api.Migrations
                         .IsUnique();
 
                     b.HasIndex("ProveedorId");
+
+                    b.HasIndex("RegistradoPorId");
 
                     b.HasIndex("TipoMaterialId");
 
@@ -320,6 +325,10 @@ namespace EcoTransform.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("EcoTransform.Api.Entities.Usuario", "RegistradoPor")
+                        .WithMany()
+                        .HasForeignKey("RegistradoPorId");
+
                     b.HasOne("EcoTransform.Api.Entities.TipoMaterial", "TipoMaterial")
                         .WithMany()
                         .HasForeignKey("TipoMaterialId")
@@ -327,6 +336,8 @@ namespace EcoTransform.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Proveedor");
+
+                    b.Navigation("RegistradoPor");
 
                     b.Navigation("TipoMaterial");
                 });

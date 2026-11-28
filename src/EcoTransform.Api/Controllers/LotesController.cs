@@ -1,5 +1,7 @@
-﻿using EcoTransform.Api.Data;
+﻿using System.Security.Claims;
+using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,7 +9,7 @@ namespace EcoTransform.Api.Controllers;
 
 /// <summary>
 /// Datos que se envían para registrar la recepción de un lote.
-/// El código, la fecha y el estado los asigna el sistema.
+/// El código, la fecha, el estado y el usuario que registra los asigna el sistema.
 /// </summary>
 public record CrearLoteSolicitud(
     int ProveedorId,
@@ -17,18 +19,31 @@ public record CrearLoteSolicitud(
     decimal ContaminacionMedida,
     string? Observaciones);
 
+/// <summary>
+/// Recepción y clasificación de lotes (módulos 02 y 03).
+/// Consulta: ADM, REC, ING y GES. Registro y clasificación: solo ADM y REC.
+/// Sin token responde 401; con un rol no permitido, 403.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "ADM,REC,ING,GES")]
 public class LotesController : ControllerBase
 {
     private readonly EcoTransformDbContext _contexto;
 
+    /// <summary>
+    /// Recibe el contexto de base de datos mediante inyección de dependencias.
+    /// </summary>
     public LotesController(EcoTransformDbContext contexto)
     {
         _contexto = contexto;
     }
 
-    // Lista los lotes. Opcionalmente se filtra por estado (1 = recibido, 2 = aceptado, 3 = rechazado).
+    /// <summary>
+    /// Lista los lotes. Opcionalmente se filtra por estado
+    /// (1 = recibido, 2 = aceptado, 3 = rechazado).
+    /// </summary>
+    /// <param name="estado">Estado por el que se filtra (opcional).</param>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Lote>>> Listar([FromQuery] EstadoLote? estado)
     {
@@ -48,7 +63,10 @@ public class LotesController : ControllerBase
         return Ok(lotes);
     }
 
-    // Consulta un lote por su Id.
+    /// <summary>
+    /// Consulta un lote por su Id.
+    /// </summary>
+    /// <param name="id">Identificador del lote.</param>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Lote>> ObtenerPorId(int id)
     {
@@ -66,8 +84,13 @@ public class LotesController : ControllerBase
         return Ok(lote);
     }
 
-    // Registra la recepción de un lote. Queda en estado "Recibido", pendiente de clasificar.
+    /// <summary>
+    /// Registra la recepción de un lote (solo ADM y REC).
+    /// Queda en estado "Recibido", pendiente de clasificar, y guarda qué usuario lo registró.
+    /// </summary>
+    /// <param name="solicitud">Datos de la recepción del lote.</param>
     [HttpPost]
+    [Authorize(Roles = "ADM,REC")]
     public async Task<ActionResult<Lote>> Crear(CrearLoteSolicitud solicitud)
     {
         if (solicitud.PesoKg <= 0)
@@ -97,6 +120,15 @@ public class LotesController : ControllerBase
             return BadRequest("El tipo de material no existe o está inactivo.");
         }
 
+        // Identificador del usuario que registra el lote, tomado del token JWT.
+        int? usuarioId = null;
+        var valorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (int.TryParse(valorId, out var idLeido))
+        {
+            usuarioId = idLeido;
+        }
+
         // Genera el código del lote con el formato LOT-AAAA-NNNN.
         var anio = DateTime.UtcNow.Year;
         var consecutivo = await _contexto.Lotes.CountAsync(l => l.FechaRecepcion.Year == anio) + 1;
@@ -111,7 +143,8 @@ public class LotesController : ControllerBase
             PurezaMedida = solicitud.PurezaMedida,
             ContaminacionMedida = solicitud.ContaminacionMedida,
             Estado = EstadoLote.Recibido,
-            Observaciones = solicitud.Observaciones
+            Observaciones = solicitud.Observaciones,
+            RegistradoPorId = usuarioId
         };
 
         _contexto.Lotes.Add(lote);
@@ -120,8 +153,13 @@ public class LotesController : ControllerBase
         return CreatedAtAction(nameof(ObtenerPorId), new { id = lote.Id }, lote);
     }
 
-    // Clasifica un lote: lo acepta o lo rechaza según los criterios de su tipo de material.
+    /// <summary>
+    /// Clasifica un lote (solo ADM y REC): lo acepta o lo rechaza según los criterios
+    /// de pureza y contaminación de su tipo de material.
+    /// </summary>
+    /// <param name="id">Identificador del lote a clasificar.</param>
     [HttpPost("{id:int}/clasificar")]
+    [Authorize(Roles = "ADM,REC")]
     public async Task<ActionResult<Lote>> Clasificar(int id)
     {
         var lote = await _contexto.Lotes

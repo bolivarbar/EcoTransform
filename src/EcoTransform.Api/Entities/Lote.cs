@@ -1,4 +1,6 @@
-﻿namespace EcoTransform.Api.Entities;
+﻿using System.Text.Json.Serialization;
+
+namespace EcoTransform.Api.Entities;
 
 /// <summary>
 /// Estados por los que pasa un lote de material desde su recepción.
@@ -49,4 +51,12 @@ public class Lote
 
     // Motivo de aceptación o rechazo y otras observaciones.
     public string? Observaciones { get; set; }
+
+    // Usuario que registró el lote (trazabilidad, módulo 12).
+    // Es opcional porque los lotes creados antes del login no tienen usuario.
+    public int? RegistradoPorId { get; set; }
+
+    // Navegación al usuario; se omite del JSON para no exponer sus datos.
+    [JsonIgnore]
+    public Usuario? RegistradoPor { get; set; }
 }

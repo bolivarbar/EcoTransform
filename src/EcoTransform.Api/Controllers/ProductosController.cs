@@ -1,21 +1,27 @@
 ﻿using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcoTransform.Api.Controllers;
 
 /// <summary>
-/// Controlador del catálogo de productos que se pueden fabricar con material reciclado.
-/// Ofrece las operaciones de consulta, registro, actualización y baja lógica.
+/// Controlador del catálogo de productos que se pueden fabricar con material reciclado (módulo 05).
+/// Lectura: cualquier usuario autenticado. Escritura: solo ADM e ING.
+/// Sin token responde 401; con un rol no permitido, 403.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ProductosController : ControllerBase
 {
     // Contexto de base de datos, inyectado por el contenedor de dependencias.
     private readonly EcoTransformDbContext _contexto;
 
+    /// <summary>
+    /// Recibe el contexto de base de datos mediante inyección de dependencias.
+    /// </summary>
     public ProductosController(EcoTransformDbContext contexto)
     {
         _contexto = contexto;
@@ -25,6 +31,7 @@ public class ProductosController : ControllerBase
     /// Lista los productos. Opcionalmente se filtra por ruta
     /// (1 = plástico, 2 = caucho, 3 = orgánico).
     /// </summary>
+    /// <param name="ruta">Ruta de material por la que se filtra (opcional).</param>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Producto>>> Listar([FromQuery] RutaMaterial? ruta)
     {
@@ -47,6 +54,7 @@ public class ProductosController : ControllerBase
     /// <summary>
     /// Consulta un producto por su identificador.
     /// </summary>
+    /// <param name="id">Identificador del producto.</param>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Producto>> ObtenerPorId(int id)
     {
@@ -61,9 +69,11 @@ public class ProductosController : ControllerBase
     }
 
     /// <summary>
-    /// Registra un nuevo producto en el catálogo.
+    /// Registra un nuevo producto en el catálogo (solo ADM e ING).
     /// </summary>
+    /// <param name="producto">Datos del producto a registrar.</param>
     [HttpPost]
+    [Authorize(Roles = "ADM,ING")]
     public async Task<ActionResult<Producto>> Crear(Producto producto)
     {
         // Valida los datos obligatorios y el peso de la unidad.
@@ -92,9 +102,12 @@ public class ProductosController : ControllerBase
     }
 
     /// <summary>
-    /// Actualiza los datos de un producto existente.
+    /// Actualiza los datos de un producto existente (solo ADM e ING).
     /// </summary>
+    /// <param name="id">Identificador del producto a actualizar.</param>
+    /// <param name="datos">Nuevos datos del producto.</param>
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADM,ING")]
     public async Task<IActionResult> Actualizar(int id, Producto datos)
     {
         var producto = await _contexto.Productos.FindAsync(id);
@@ -136,9 +149,11 @@ public class ProductosController : ControllerBase
     }
 
     /// <summary>
-    /// Desactiva un producto (baja lógica: el registro no se elimina).
+    /// Desactiva un producto (baja lógica: el registro no se elimina). Solo ADM e ING.
     /// </summary>
+    /// <param name="id">Identificador del producto a desactivar.</param>
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADM,ING")]
     public async Task<IActionResult> Desactivar(int id)
     {
         var producto = await _contexto.Productos.FindAsync(id);

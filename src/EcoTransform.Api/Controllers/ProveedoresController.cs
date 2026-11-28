@@ -1,22 +1,34 @@
 ﻿using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcoTransform.Api.Controllers;
 
+/// <summary>
+/// Gestión de proveedores de material reciclable (módulo 02).
+/// Según el PDF, solo ADM y REC tienen acceso (CRUD). Cualquier otro rol
+/// recibe 403 y quien no envíe token recibe 401.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "ADM,REC")]
 public class ProveedoresController : ControllerBase
 {
     private readonly EcoTransformDbContext _contexto;
 
+    /// <summary>
+    /// Recibe el contexto de base de datos mediante inyección de dependencias.
+    /// </summary>
     public ProveedoresController(EcoTransformDbContext contexto)
     {
         _contexto = contexto;
     }
 
-    // Lista todos los proveedores ordenados por nombre.
+    /// <summary>
+    /// Lista todos los proveedores ordenados por nombre.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Proveedor>>> Listar()
     {
@@ -28,7 +40,10 @@ public class ProveedoresController : ControllerBase
         return Ok(proveedores);
     }
 
-    // Consulta un proveedor por su Id.
+    /// <summary>
+    /// Consulta un proveedor por su Id.
+    /// </summary>
+    /// <param name="id">Identificador del proveedor.</param>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Proveedor>> ObtenerPorId(int id)
     {
@@ -42,7 +57,10 @@ public class ProveedoresController : ControllerBase
         return Ok(proveedor);
     }
 
-    // Registra un nuevo proveedor.
+    /// <summary>
+    /// Registra un nuevo proveedor. La identificación no puede repetirse.
+    /// </summary>
+    /// <param name="proveedor">Datos del proveedor a registrar.</param>
     [HttpPost]
     public async Task<ActionResult<Proveedor>> Crear(Proveedor proveedor)
     {
@@ -65,7 +83,11 @@ public class ProveedoresController : ControllerBase
         return CreatedAtAction(nameof(ObtenerPorId), new { id = proveedor.Id }, proveedor);
     }
 
-    // Actualiza los datos de un proveedor existente.
+    /// <summary>
+    /// Actualiza los datos de un proveedor existente.
+    /// </summary>
+    /// <param name="id">Identificador del proveedor a actualizar.</param>
+    /// <param name="datos">Nuevos datos del proveedor.</param>
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Actualizar(int id, Proveedor datos)
     {
@@ -97,7 +119,10 @@ public class ProveedoresController : ControllerBase
         return NoContent();
     }
 
-    // Desactiva un proveedor (baja lógica, no se elimina el registro).
+    /// <summary>
+    /// Desactiva un proveedor (baja lógica, no se elimina el registro).
+    /// </summary>
+    /// <param name="id">Identificador del proveedor a desactivar.</param>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Desactivar(int id)
     {

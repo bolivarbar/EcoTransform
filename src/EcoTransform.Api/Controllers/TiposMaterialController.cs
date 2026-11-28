@@ -1,22 +1,36 @@
 ﻿using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace EcoTransform.Api.Controllers;
 
+/// <summary>
+/// Catálogo de tipos de material y sus criterios de pureza y contaminación (módulo 03).
+/// Lectura: cualquier usuario autenticado (REC la necesita para clasificar lotes).
+/// Escritura: solo ADM, ING y GES. Sin token responde 401; con rol no permitido, 403.
+/// </summary>
 [ApiController]
 [Route("api/tipos-material")]
+[Authorize]
 public class TiposMaterialController : ControllerBase
 {
     private readonly EcoTransformDbContext _contexto;
 
+    /// <summary>
+    /// Recibe el contexto de base de datos mediante inyección de dependencias.
+    /// </summary>
     public TiposMaterialController(EcoTransformDbContext contexto)
     {
         _contexto = contexto;
     }
 
-    // Lista los tipos de material. Opcionalmente se filtra por ruta (1 = plástico, 2 = caucho, 3 = orgánico).
+    /// <summary>
+    /// Lista los tipos de material. Opcionalmente se filtra por ruta
+    /// (1 = plástico, 2 = caucho, 3 = orgánico).
+    /// </summary>
+    /// <param name="ruta">Ruta de material por la que se filtra (opcional).</param>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TipoMaterial>>> Listar([FromQuery] RutaMaterial? ruta)
     {
@@ -32,7 +46,10 @@ public class TiposMaterialController : ControllerBase
         return Ok(tipos);
     }
 
-    // Consulta un tipo de material por su Id.
+    /// <summary>
+    /// Consulta un tipo de material por su Id.
+    /// </summary>
+    /// <param name="id">Identificador del tipo de material.</param>
     [HttpGet("{id:int}")]
     public async Task<ActionResult<TipoMaterial>> ObtenerPorId(int id)
     {
@@ -46,8 +63,12 @@ public class TiposMaterialController : ControllerBase
         return Ok(tipo);
     }
 
-    // Registra un nuevo tipo de material en el catálogo.
+    /// <summary>
+    /// Registra un nuevo tipo de material en el catálogo (solo ADM, ING y GES).
+    /// </summary>
+    /// <param name="tipo">Datos del tipo de material.</param>
     [HttpPost]
+    [Authorize(Roles = "ADM,ING,GES")]
     public async Task<ActionResult<TipoMaterial>> Crear(TipoMaterial tipo)
     {
         // Valida que los porcentajes estén entre 0 y 100.
@@ -74,8 +95,13 @@ public class TiposMaterialController : ControllerBase
         return CreatedAtAction(nameof(ObtenerPorId), new { id = tipo.Id }, tipo);
     }
 
-    // Actualiza un tipo de material existente.
+    /// <summary>
+    /// Actualiza un tipo de material existente (solo ADM, ING y GES).
+    /// </summary>
+    /// <param name="id">Identificador del tipo de material a actualizar.</param>
+    /// <param name="datos">Nuevos datos del tipo de material.</param>
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADM,ING,GES")]
     public async Task<IActionResult> Actualizar(int id, TipoMaterial datos)
     {
         var tipo = await _contexto.TiposMaterial.FindAsync(id);
@@ -113,8 +139,13 @@ public class TiposMaterialController : ControllerBase
         return NoContent();
     }
 
-    // Desactiva un tipo de material (baja lógica, no se elimina el registro).
+    /// <summary>
+    /// Desactiva un tipo de material (baja lógica, no se elimina el registro).
+    /// Solo ADM, ING y GES.
+    /// </summary>
+    /// <param name="id">Identificador del tipo de material a desactivar.</param>
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADM,ING,GES")]
     public async Task<IActionResult> Desactivar(int id)
     {
         var tipo = await _contexto.TiposMaterial.FindAsync(id);
