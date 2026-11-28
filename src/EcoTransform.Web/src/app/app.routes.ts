@@ -5,13 +5,13 @@ import { Proveedores } from './paginas/proveedores/proveedores';
 import { TiposMaterial } from './paginas/tipos-material/tipos-material';
 import { Productos } from './paginas/productos/productos';
 import { Lotes } from './paginas/lotes/lotes';
+import { Usuarios } from './paginas/usuarios/usuarios';
 import { guardAuth } from './core/guard-auth';
 
 /**
  * Rutas de la aplicación.
  * - guardAuth() sin parámetros: basta con tener sesión iniciada.
  * - guardAuth('ADM', 'REC'): además exige alguno de esos roles.
- * La pantalla de usuarios se agregará aquí cuando se cree.
  */
 export const routes: Routes = [
   // Pantalla pública de inicio de sesión.
@@ -34,6 +34,9 @@ export const routes: Routes = [
   // Lotes: consultan ADM, REC, ING y GES; los botones de registrar
   // y clasificar se muestran solo a ADM y REC.
   { path: 'lotes', component: Lotes, canActivate: [guardAuth('ADM', 'REC', 'ING', 'GES')] },
+
+  // Usuarios: solo ADM.
+  { path: 'usuarios', component: Usuarios, canActivate: [guardAuth('ADM')] },
 
   // La raíz y cualquier ruta desconocida llevan a inicio (el guard
   // redirige a /login si no hay sesión).
