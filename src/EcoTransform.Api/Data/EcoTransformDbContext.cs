@@ -16,6 +16,9 @@ public class EcoTransformDbContext : DbContext
     // Catálogo de tipos de material (plástico, caucho y orgánicos).
     public DbSet<TipoMaterial> TiposMaterial => Set<TipoMaterial>();
 
+    // Lotes de material recibidos de los proveedores.
+    public DbSet<Lote> Lotes => Set<Lote>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -80,6 +83,33 @@ public class EcoTransformDbContext : DbContext
                     ContaminacionMaxima = 5m,
                     Activo = true
                 });
+        });
+
+        // Configuración de la tabla Lotes.
+        modelBuilder.Entity<Lote>(entidad =>
+        {
+            entidad.ToTable("Lotes");
+            entidad.HasKey(l => l.Id);
+            entidad.Property(l => l.Codigo).IsRequired().HasMaxLength(30);
+            entidad.Property(l => l.PesoKg).HasPrecision(10, 2);
+            entidad.Property(l => l.PurezaMedida).HasPrecision(5, 2);
+            entidad.Property(l => l.ContaminacionMedida).HasPrecision(5, 2);
+            entidad.Property(l => l.Observaciones).HasMaxLength(500);
+
+            // No se permiten dos lotes con el mismo código.
+            entidad.HasIndex(l => l.Codigo).IsUnique();
+
+            // Cada lote pertenece a un proveedor (no se puede borrar un proveedor con lotes).
+            entidad.HasOne(l => l.Proveedor)
+                .WithMany()
+                .HasForeignKey(l => l.ProveedorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Cada lote es de un tipo de material del catálogo.
+            entidad.HasOne(l => l.TipoMaterial)
+                .WithMany()
+                .HasForeignKey(l => l.TipoMaterialId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
