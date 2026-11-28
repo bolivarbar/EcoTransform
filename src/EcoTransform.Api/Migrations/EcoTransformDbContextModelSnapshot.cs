@@ -75,6 +75,86 @@ namespace EcoTransform.Api.Migrations
                     b.ToTable("Lotes", (string)null);
                 });
 
+            modelBuilder.Entity("EcoTransform.Api.Entities.Producto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("PesoUnitarioKg")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<int>("Ruta")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Unidad")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Productos", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activo = true,
+                            Categoria = "Mobiliario",
+                            Descripcion = "Silla fabricada con plástico reciclado.",
+                            Nombre = "Silla de plástico reciclado",
+                            PesoUnitarioKg = 4.5m,
+                            Ruta = 1,
+                            Unidad = "unidad"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            Categoria = "Construcción",
+                            Descripcion = "Baldosa de piso con granulado de caucho de neumáticos.",
+                            Nombre = "Baldosa de piso de caucho reciclado",
+                            PesoUnitarioKg = 3.2m,
+                            Ruta = 2,
+                            Unidad = "unidad"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            Categoria = "Agricultura",
+                            Descripcion = "Abono obtenido por compostaje de residuos orgánicos.",
+                            Nombre = "Compost / abono orgánico",
+                            PesoUnitarioKg = 1m,
+                            Ruta = 3,
+                            Unidad = "kg"
+                        });
+                });
+
             modelBuilder.Entity("EcoTransform.Api.Entities.Proveedor", b =>
                 {
                     b.Property<int>("Id")

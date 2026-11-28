@@ -19,6 +19,9 @@ public class EcoTransformDbContext : DbContext
     // Lotes de material recibidos de los proveedores.
     public DbSet<Lote> Lotes => Set<Lote>();
 
+    // Productos que se pueden fabricar con material reciclado.
+    public DbSet<Producto> Productos => Set<Producto>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -110,6 +113,58 @@ public class EcoTransformDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(l => l.TipoMaterialId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Configuración de la tabla Productos.
+        modelBuilder.Entity<Producto>(entidad =>
+        {
+            entidad.ToTable("Productos");
+            entidad.HasKey(p => p.Id);
+            entidad.Property(p => p.Nombre).IsRequired().HasMaxLength(150);
+            entidad.Property(p => p.Categoria).IsRequired().HasMaxLength(100);
+            entidad.Property(p => p.Unidad).IsRequired().HasMaxLength(30);
+            entidad.Property(p => p.PesoUnitarioKg).HasPrecision(10, 3);
+            entidad.Property(p => p.Descripcion).HasMaxLength(250);
+
+            // No se permiten dos productos con el mismo nombre.
+            entidad.HasIndex(p => p.Nombre).IsUnique();
+
+            // Datos iniciales: un producto de referencia por cada ruta de reciclaje.
+            // Los pesos unitarios son valores referenciales (supuestos educativos).
+            entidad.HasData(
+                new Producto
+                {
+                    Id = 1,
+                    Nombre = "Silla de plástico reciclado",
+                    Ruta = RutaMaterial.Plastico,
+                    Categoria = "Mobiliario",
+                    Unidad = "unidad",
+                    PesoUnitarioKg = 4.5m,
+                    Descripcion = "Silla fabricada con plástico reciclado.",
+                    Activo = true
+                },
+                new Producto
+                {
+                    Id = 2,
+                    Nombre = "Baldosa de piso de caucho reciclado",
+                    Ruta = RutaMaterial.Caucho,
+                    Categoria = "Construcción",
+                    Unidad = "unidad",
+                    PesoUnitarioKg = 3.2m,
+                    Descripcion = "Baldosa de piso con granulado de caucho de neumáticos.",
+                    Activo = true
+                },
+                new Producto
+                {
+                    Id = 3,
+                    Nombre = "Compost / abono orgánico",
+                    Ruta = RutaMaterial.Organico,
+                    Categoria = "Agricultura",
+                    Unidad = "kg",
+                    PesoUnitarioKg = 1m,
+                    Descripcion = "Abono obtenido por compostaje de residuos orgánicos.",
+                    Activo = true
+                });
         });
     }
 }
