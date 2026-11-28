@@ -1,0 +1,294 @@
+import { Component, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ServicioAuth } from '../../core/servicio-auth';
+import { EstadoLote, Lote, NOMBRES_ESTADO, ServicioLotes } from '../../core/servicio-lotes';
+import { Proveedor, ServicioProveedores } from '../../core/servicio-proveedores';
+import { ServicioTiposMaterial, TipoMaterial } from '../../core/servicio-tipos-material';
+
+/** Datos del formulario; los números empiezan vacíos (null) hasta que se escriben. */
+interface FormularioLote {
+  proveedorId: number;
+  tipoMaterialId: number;
+  pesoKg: number | null;
+  purezaMedida: number | null;
+  contaminacionMedida: number | null;
+  observaciones: string;
+}
+
+/** Recepción y clasificación de lotes: ADM y REC registran y clasifican; ING y GES consultan. */
+@Component({
+  selector: 'app-lotes',
+  imports: [FormsModule, DatePipe],
+  template: `
+    <section>
+      <h2>Lotes</h2>
+
+      <div class="barra">
+        <label>Estado:
+          <select [ngModel]="filtroEstado" (ngModelChange)="cambiarFiltro($event)">
+            <option [ngValue]="0">Todos</option>
+            @for (e of estados; track e) {
+              <option [ngValue]="e">{{ nombresEstado[e] }}</option>
+            }
+          </select>
+        </label>
+
+        @if (puedeRegistrar) {
+          <button type="button" (click)="nuevo()">Registrar lote</button>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+      @if (aviso()) {
+        <p class="aviso">{{ aviso() }}</p>
+      }
+
+      @if (mostrarFormulario()) {
+        <form (ngSubmit)="guardar()">
+          <h3>Registrar lote</h3>
+
+          <label>Proveedor
+            <select name="proveedor" [(ngModel)]="formulario.proveedorId">
+              <option [ngValue]="0">Seleccione...</option>
+              @for (p of proveedores(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nombre }}</option>
+              }
+            </select>
+          </label>
+          <label>Tipo de material
+            <select name="tipo" [(ngModel)]="formulario.tipoMaterialId">
+              <option [ngValue]="0">Seleccione...</option>
+              @for (t of tipos(); track t.id) {
+                <option [ngValue]="t.id">{{ t.nombre }}</option>
+              }
+            </select>
+          </label>
+          <label>Peso (kg)
+            <input name="peso" type="number" step="0.01" [(ngModel)]="formulario.pesoKg" />
+          </label>
+          <label>Pureza medida (%)
+            <input name="pureza" type="number" step="0.01" [(ngModel)]="formulario.purezaMedida" />
+          </label>
+          <label>Contaminación medida (%)
+            <input name="contaminacion" type="number" step="0.01"
+                   [(ngModel)]="formulario.contaminacionMedida" />
+          </label>
+          <label>Observaciones
+            <input name="observaciones" [(ngModel)]="formulario.observaciones" />
+          </label>
+
+          <div>
+            <button type="submit">Guardar</button>
+            <button type="button" (click)="cancelar()">Cancelar</button>
+          </div>
+        </form>
+      }
+
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th>Material</th>
+            <th>Peso (kg)</th>
+            <th>Pureza %</th>
+            <th>Contam. %</th>
+            <th>Estado</th>
+            <th>Observaciones</th>
+            @if (puedeRegistrar) {
+              <th>Acciones</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of lotes(); track l.id) {
+            <tr>
+              <td>{{ l.codigo }}</td>
+              <td>{{ fechaUtc(l.fechaRecepcion) | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ l.proveedor?.nombre }}</td>
+              <td>{{ l.tipoMaterial?.nombre }}</td>
+              <td>{{ l.pesoKg }}</td>
+              <td>{{ l.purezaMedida }}</td>
+              <td>{{ l.contaminacionMedida }}</td>
+              <td>{{ nombresEstado[l.estado] }}</td>
+              <td>{{ l.observaciones }}</td>
+              @if (puedeRegistrar) {
+                <td>
+                  <!-- Solo se clasifican los lotes que siguen en estado Recibido. -->
+                  @if (l.estado === 1) {
+                    <button type="button" (click)="clasificar(l)">Clasificar</button>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10">No hay lotes para mostrar.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  `,
+  styles: `
+    section { padding: 1.5rem; }
+    .barra { display: flex; gap: 1rem; margin-bottom: 1rem; }
+    form { display: grid; gap: 0.5rem; max-width: 24rem; margin-bottom: 1.5rem; }
+    form input, form select { display: block; width: 100%; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
+    button { margin-right: 0.4rem; cursor: pointer; }
+    .error { color: #b00020; }
+    .aviso { color: #2e7d32; }
+  `,
+})
+export class Lotes {
+  private readonly servicio = inject(ServicioLotes);
+  private readonly servicioProveedores = inject(ServicioProveedores);
+  private readonly servicioTipos = inject(ServicioTiposMaterial);
+  private readonly auth = inject(ServicioAuth);
+
+  // Catálogo fijo de estados.
+  readonly nombresEstado = NOMBRES_ESTADO;
+  readonly estados: EstadoLote[] = [1, 2, 3];
+
+  // Solo ADM y REC registran y clasifican.
+  readonly puedeRegistrar = this.auth.tieneRol('ADM', 'REC');
+
+  // Estado de la pantalla.
+  readonly lotes = signal<Lote[]>([]);
+  readonly proveedores = signal<Proveedor[]>([]);
+  readonly tipos = signal<TipoMaterial[]>([]);
+  readonly error = signal('');
+  readonly aviso = signal('');
+  readonly mostrarFormulario = signal(false);
+
+  filtroEstado: EstadoLote | 0 = 0;
+  formulario: FormularioLote = this.formularioVacio();
+
+  constructor() {
+    this.cargar();
+
+    // Las listas del formulario solo las necesita quien registra
+    // (además, api/proveedores responde 403 a ING y GES).
+    if (this.puedeRegistrar) {
+      this.cargarListas();
+    }
+  }
+
+  /** Consulta los lotes aplicando el filtro de estado. */
+  cargar(): void {
+    this.servicio.listar(this.filtroEstado || undefined).subscribe({
+      next: (lista) => this.lotes.set(lista),
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Cambia el filtro y vuelve a consultar. */
+  cambiarFiltro(estado: EstadoLote | 0): void {
+    this.filtroEstado = estado;
+    this.cargar();
+  }
+
+  /** Abre el formulario de registro. */
+  nuevo(): void {
+    this.formulario = this.formularioVacio();
+    this.error.set('');
+    this.aviso.set('');
+    this.mostrarFormulario.set(true);
+  }
+
+  /** Cierra el formulario sin guardar. */
+  cancelar(): void {
+    this.mostrarFormulario.set(false);
+    this.error.set('');
+  }
+
+  /** Registra el lote en la API. */
+  guardar(): void {
+    const f = this.formulario;
+
+    // Todos los datos son obligatorios, salvo las observaciones.
+    if (!f.proveedorId || !f.tipoMaterialId || f.pesoKg === null ||
+        f.purezaMedida === null || f.contaminacionMedida === null) {
+      this.error.set('Completa proveedor, tipo de material, peso, pureza y contaminación.');
+      return;
+    }
+
+    this.servicio.registrar({
+      proveedorId: f.proveedorId,
+      tipoMaterialId: f.tipoMaterialId,
+      pesoKg: f.pesoKg,
+      purezaMedida: f.purezaMedida,
+      contaminacionMedida: f.contaminacionMedida,
+      observaciones: f.observaciones.trim() || null,
+    }).subscribe({
+      next: (lote) => {
+        this.cancelar();
+        this.aviso.set(`Lote ${lote.codigo} registrado.`);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Pide a la API que acepte o rechace el lote. */
+  clasificar(lote: Lote): void {
+    this.error.set('');
+
+    this.servicio.clasificar(lote.id).subscribe({
+      next: (resultado) => {
+        this.aviso.set(`Lote ${resultado.codigo}: ${this.nombresEstado[resultado.estado]}.`);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** La API guarda la fecha en UTC; se marca con "Z" para mostrarla en hora local. */
+  fechaUtc(fecha: string): string {
+    return fecha.endsWith('Z') ? fecha : `${fecha}Z`;
+  }
+
+  /** Carga proveedores y tipos de material activos para el formulario. */
+  private cargarListas(): void {
+    this.servicioProveedores.listar().subscribe({
+      next: (lista) => this.proveedores.set(lista.filter((p) => p.activo)),
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+
+    this.servicioTipos.listar().subscribe({
+      next: (lista) => this.tipos.set(lista.filter((t) => t.activo)),
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Traduce el error de la API a un mensaje en pantalla. */
+  private mostrarError(e: HttpErrorResponse): void {
+    if (e.status === 403) {
+      this.error.set('No tienes permiso para esta operación.');
+    } else if (typeof e.error === 'string') {
+      // La API envía el texto del problema en los 400 y 409.
+      this.error.set(e.error);
+    } else {
+      this.error.set('No se pudo completar la operación.');
+    }
+  }
+
+  /** Valores iniciales del formulario. */
+  private formularioVacio(): FormularioLote {
+    return {
+      proveedorId: 0,
+      tipoMaterialId: 0,
+      pesoKg: null,
+      purezaMedida: null,
+      contaminacionMedida: null,
+      observaciones: '',
+    };
+  }
+}
