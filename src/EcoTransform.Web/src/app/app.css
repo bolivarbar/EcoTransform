@@ -1,0 +1,67 @@
+/* Estilos del layout principal: barra de navegación y área de contenido. */
+
+/* Barra superior verde con marca, menú y datos del usuario. */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  height: 56px;
+  background: #2e7d32;
+  color: #ffffff;
+}
+
+.marca {
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+/* El menú ocupa el espacio central de la barra. */
+.menu {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.menu a {
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Opción de la ruta actual. */
+.menu a.activo {
+  background: rgba(255, 255, 255, 0.28);
+  font-weight: bold;
+}
+
+/* Nombre del usuario y botón de cerrar sesión. */
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.usuario button {
+  padding: 6px 12px;
+  border: 1px solid #ffffff;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.usuario button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Área donde se muestran las pantallas. */
+.contenido {
+  padding: 16px 24px;
+}
