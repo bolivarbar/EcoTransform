@@ -22,6 +22,9 @@ public class EcoTransformDbContext : DbContext
     // Productos que se pueden fabricar con material reciclado.
     public DbSet<Producto> Productos => Set<Producto>();
 
+    // Usuarios del sistema (login y roles).
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -165,6 +168,24 @@ public class EcoTransformDbContext : DbContext
                     Descripcion = "Abono obtenido por compostaje de residuos orgánicos.",
                     Activo = true
                 });
+        });
+
+        // Configuración de la tabla Usuarios.
+        // El primer usuario administrador se crea desde la API (no se siembra aquí),
+        // para no dejar un hash de contraseña fijo dentro del repositorio.
+        modelBuilder.Entity<Usuario>(entidad =>
+        {
+            entidad.ToTable("Usuarios");
+            entidad.HasKey(u => u.Id);
+            entidad.Property(u => u.Nombre).IsRequired().HasMaxLength(150);
+            entidad.Property(u => u.Correo).IsRequired().HasMaxLength(150);
+            entidad.Property(u => u.ContrasenaHash).IsRequired().HasMaxLength(500);
+
+            // El rol se guarda como texto legible (ADM, REC, ING, GES, CLI).
+            entidad.Property(u => u.Rol).HasConversion<string>().HasMaxLength(3);
+
+            // No se permiten dos usuarios con el mismo correo.
+            entidad.HasIndex(u => u.Correo).IsUnique();
         });
     }
 }

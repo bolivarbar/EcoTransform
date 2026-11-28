@@ -1,0 +1,26 @@
+﻿namespace EcoTransform.Api.Dtos;
+
+/// <summary>
+/// Datos de un usuario que la API devuelve al cliente.
+/// Por seguridad no incluye la contraseña ni su hash.
+/// </summary>
+public class UsuarioRespuestaDto
+{
+    /// <summary>Identificador único del usuario.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Nombre completo del usuario.</summary>
+    public string Nombre { get; set; } = string.Empty;
+
+    /// <summary>Correo electrónico del usuario.</summary>
+    public string Correo { get; set; } = string.Empty;
+
+    /// <summary>Rol del usuario (ADM, REC, ING, GES o CLI).</summary>
+    public string Rol { get; set; } = string.Empty;
+
+    /// <summary>Indica si la cuenta está activa.</summary>
+    public bool Activo { get; set; }
+
+    /// <summary>Fecha y hora (UTC) en que se creó la cuenta.</summary>
+    public DateTime FechaRegistro { get; set; }
+}
