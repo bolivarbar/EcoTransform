@@ -5,6 +5,7 @@ using EcoTransform.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,8 +13,34 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-// Documentación OpenAPI de la API (más información en https://aka.ms/aspnet/openapi).
-builder.Services.AddOpenApi();
+// Documentación OpenAPI de la API. Se declara el esquema de seguridad JWT
+// para que Swagger UI muestre el botón "Authorize" donde se pega el token.
+builder.Services.AddOpenApi(opciones =>
+{
+    opciones.AddDocumentTransformer((documento, contexto, cancelacion) =>
+    {
+        // Define el esquema "Bearer" (token JWT en el encabezado Authorization).
+        documento.Components ??= new OpenApiComponents();
+        documento.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        documento.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Pegue solo el token que devuelve api/auth/login."
+        };
+
+        // Indica que las operaciones pueden usar ese esquema
+        // (el login sigue siendo anónimo en la API).
+        documento.Security ??= new List<OpenApiSecurityRequirement>();
+        documento.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", documento)] = new List<string>()
+        });
+
+        return Task.CompletedTask;
+    });
+});
 
 // Registrar el contexto de base de datos usando la cadena de conexión "EcoTransformDb" del appsettings.json.
 builder.Services.AddDbContext<EcoTransformDbContext>(options =>
@@ -63,6 +90,7 @@ builder.Services.AddCors(opciones =>
 });
 
 var app = builder.Build();
+
 // Al arrancar, crea el administrador inicial si todavía no existe ningún usuario.
 using (var alcance = app.Services.CreateScope())
 {
@@ -73,7 +101,14 @@ using (var alcance = app.Services.CreateScope())
 // Configurar el pipeline de peticiones HTTP.
 if (app.Environment.IsDevelopment())
 {
+    // Documento OpenAPI en /openapi/v1.json.
     app.MapOpenApi();
+
+    // Interfaz Swagger UI en /swagger, que lee el documento anterior.
+    app.UseSwaggerUI(opciones =>
+    {
+        opciones.SwaggerEndpoint("/openapi/v1.json", "EcoTransform API v1");
+    });
 }
 
 app.UseHttpsRedirection();
