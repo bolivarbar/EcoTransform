@@ -32,6 +32,13 @@ export interface UsuarioNuevo {
   contrasena: string;
   rol: NumeroRol;
 }
+/** Datos para editar un usuario. La contraseña es opcional (si va vacía se conserva). */
+export interface UsuarioEdicion {
+  nombre: string;
+  correo: string;
+  rol: NumeroRol;
+  contrasena?: string;
+}
 
 /** Acceso al endpoint api/usuarios (solo ADM). */
 @Injectable({ providedIn: 'root' })
@@ -52,5 +59,15 @@ export class ServicioUsuarios {
   /** Desactiva una cuenta (la API no permite desactivar la propia). */
   desactivar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
+  }
+  
+  /** Edita nombre, correo, rol y, si se indica, la contraseña. */
+  editar(id: number, datos: UsuarioEdicion): Observable<Usuario> {
+    return this.http.put<Usuario>(`${this.url}/${id}`, datos);
+  }
+
+  /** Reactiva una cuenta desactivada. */
+  reactivar(id: number): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/reactivar`, {});
   }
 }

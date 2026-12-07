@@ -139,4 +139,78 @@ public class UsuariosController : ControllerBase
 
         return NoContent();
     }
+
+    /// <summary>
+    /// Edita nombre, correo, rol y (opcionalmente) la contraseña de un usuario.
+    /// </summary>
+    /// <param name="id">Identificador del usuario a editar.</param>
+    /// <param name="solicitud">Nuevos datos del usuario.</param>
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<UsuarioRespuestaDto>> Editar(int id, UsuarioEditarDto solicitud)
+    {
+        var usuario = await _contexto.Usuarios.FindAsync(id);
+
+        if (usuario is null)
+        {
+            return NotFound();
+        }
+
+        if (!Enum.IsDefined(solicitud.Rol))
+        {
+            return BadRequest("El rol indicado no es válido.");
+        }
+
+        var correo = solicitud.Correo.Trim().ToLower();
+
+        // El correo no puede coincidir con el de otro usuario.
+        var existe = await _contexto.Usuarios
+            .AnyAsync(u => u.Id != id && u.Correo.ToLower() == correo);
+
+        if (existe)
+        {
+            return Conflict("Ya existe otro usuario con ese correo.");
+        }
+
+        // Un administrador no puede quitarse a sí mismo el rol ADM.
+        var idActual = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (idActual == usuario.Id.ToString() && solicitud.Rol != RolUsuario.ADM)
+        {
+            return BadRequest("No puede cambiar su propio rol de administrador.");
+        }
+
+        usuario.Nombre = solicitud.Nombre.Trim();
+        usuario.Correo = correo;
+        usuario.Rol = solicitud.Rol;
+
+        // Solo se cambia la contraseña si se envía una nueva.
+        if (!string.IsNullOrWhiteSpace(solicitud.Contrasena))
+        {
+            usuario.ContrasenaHash = _hasher.HashPassword(usuario, solicitud.Contrasena);
+        }
+
+        await _contexto.SaveChangesAsync();
+
+        return Ok(ADto(usuario));
+    }
+
+    /// <summary>
+    /// Reactiva un usuario que fue desactivado.
+    /// </summary>
+    /// <param name="id">Identificador del usuario a reactivar.</param>
+    [HttpPut("{id:int}/reactivar")]
+    public async Task<IActionResult> Reactivar(int id)
+    {
+        var usuario = await _contexto.Usuarios.FindAsync(id);
+
+        if (usuario is null)
+        {
+            return NotFound();
+        }
+
+        usuario.Activo = true;
+        await _contexto.SaveChangesAsync();
+
+        return NoContent();
+    }
 }

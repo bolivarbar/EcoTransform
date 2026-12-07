@@ -3,10 +3,23 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  NOMBRES_ROL, NumeroRol, ServicioUsuarios, Usuario, UsuarioNuevo,
+  NOMBRES_ROL, NumeroRol, ServicioUsuarios, Usuario,
 } from '../../core/servicio-usuarios';
 
-/** Administración de usuarios (solo ADM): listar, registrar y desactivar. */
+/** Formulario de usuario: sirve para registrar y para editar. */
+interface FormularioUsuario {
+  nombre: string;
+  correo: string;
+  contrasena: string;
+  rol: NumeroRol;
+}
+
+/** La API devuelve el rol como texto; para editar se necesita su número. */
+const NUMERO_POR_ROL: Record<string, NumeroRol> = {
+  ADM: 1, REC: 2, ING: 3, GES: 4, CLI: 5,
+};
+
+/** Administración de usuarios (solo ADM): listar, registrar, editar, desactivar y reactivar. */
 @Component({
   selector: 'app-usuarios',
   imports: [FormsModule, DatePipe],
@@ -27,7 +40,7 @@ import {
 
       @if (mostrarFormulario()) {
         <form (ngSubmit)="guardar()" autocomplete="off">
-          <h3>Nuevo usuario</h3>
+          <h3>{{ idEditando() === null ? 'Nuevo usuario' : 'Editar usuario' }}</h3>
 
           <label>Nombre
             <input name="nombre" [(ngModel)]="formulario.nombre" />
@@ -35,7 +48,10 @@ import {
           <label>Correo
             <input name="correo" type="email" [(ngModel)]="formulario.correo" />
           </label>
-          <label>Contraseña (mínimo 8 caracteres)
+          <label>
+            {{ idEditando() === null
+              ? 'Contraseña (mínimo 8 caracteres)'
+              : 'Nueva contraseña (déjala vacía para conservar la actual)' }}
             <input name="contrasena" type="password" autocomplete="new-password"
                    [(ngModel)]="formulario.contrasena" />
           </label>
@@ -74,8 +90,11 @@ import {
               <td>{{ u.activo ? 'Activo' : 'Inactivo' }}</td>
               <td>{{ fechaUtc(u.fechaRegistro) | date: 'dd/MM/yyyy' }}</td>
               <td>
+                <button type="button" (click)="editar(u)">Editar</button>
                 @if (u.activo) {
                   <button type="button" (click)="desactivar(u)">Desactivar</button>
+                } @else {
+                  <button type="button" (click)="reactivar(u)">Reactivar</button>
                 }
               </td>
             </tr>
@@ -113,7 +132,10 @@ export class Usuarios {
   readonly aviso = signal('');
   readonly mostrarFormulario = signal(false);
 
-  formulario: UsuarioNuevo = this.formularioVacio();
+  // Id del usuario que se está editando (null = se está registrando uno nuevo).
+  readonly idEditando = signal<number | null>(null);
+
+  formulario: FormularioUsuario = this.formularioVacio();
 
   constructor() {
     this.cargar();
@@ -127,9 +149,24 @@ export class Usuarios {
     });
   }
 
-  /** Abre el formulario de registro. */
+  /** Abre el formulario para registrar un usuario nuevo. */
   nuevo(): void {
     this.formulario = this.formularioVacio();
+    this.idEditando.set(null);
+    this.error.set('');
+    this.aviso.set('');
+    this.mostrarFormulario.set(true);
+  }
+
+  /** Abre el formulario con los datos del usuario para modificarlos. */
+  editar(usuario: Usuario): void {
+    this.formulario = {
+      nombre: usuario.nombre,
+      correo: usuario.correo,
+      contrasena: '',
+      rol: NUMERO_POR_ROL[usuario.rol] ?? 2,
+    };
+    this.idEditando.set(usuario.id);
     this.error.set('');
     this.aviso.set('');
     this.mostrarFormulario.set(true);
@@ -138,23 +175,53 @@ export class Usuarios {
   /** Cierra el formulario sin guardar. */
   cancelar(): void {
     this.mostrarFormulario.set(false);
+    this.idEditando.set(null);
     this.error.set('');
   }
 
-  /** Registra el usuario en la API. */
+  /** Guarda el formulario: registra o edita según corresponda. */
   guardar(): void {
     const f = this.formulario;
+    const id = this.idEditando();
 
-    // Validación básica antes de llamar a la API.
-    if (!f.nombre.trim() || !f.correo.trim() || f.contrasena.length < 8) {
-      this.error.set('Completa nombre, correo y una contraseña de al menos 8 caracteres.');
+    if (!f.nombre.trim() || !f.correo.trim()) {
+      this.error.set('Completa el nombre y el correo.');
       return;
     }
 
-    this.servicio.crear(f).subscribe({
+    if (id === null) {
+      // Registro: la contraseña es obligatoria.
+      if (f.contrasena.length < 8) {
+        this.error.set('La contraseña debe tener al menos 8 caracteres.');
+        return;
+      }
+
+      this.servicio.crear(f).subscribe({
+        next: (usuario) => {
+          this.cancelar();
+          this.aviso.set(`Usuario ${usuario.correo} registrado.`);
+          this.cargar();
+        },
+        error: (e: HttpErrorResponse) => this.mostrarError(e),
+      });
+      return;
+    }
+
+    // Edición: la contraseña es opcional, pero si se escribe debe ser válida.
+    if (f.contrasena && f.contrasena.length < 8) {
+      this.error.set('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+
+    this.servicio.editar(id, {
+      nombre: f.nombre,
+      correo: f.correo,
+      rol: f.rol,
+      contrasena: f.contrasena || undefined,
+    }).subscribe({
       next: (usuario) => {
         this.cancelar();
-        this.aviso.set(`Usuario ${usuario.correo} registrado.`);
+        this.aviso.set(`Usuario ${usuario.correo} actualizado.`);
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.mostrarError(e),
@@ -172,6 +239,20 @@ export class Usuarios {
 
     this.servicio.desactivar(usuario.id).subscribe({
       next: () => this.cargar(),
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Reactiva una cuenta desactivada. */
+  reactivar(usuario: Usuario): void {
+    this.error.set('');
+    this.aviso.set('');
+
+    this.servicio.reactivar(usuario.id).subscribe({
+      next: () => {
+        this.aviso.set(`Usuario ${usuario.correo} reactivado.`);
+        this.cargar();
+      },
       error: (e: HttpErrorResponse) => this.mostrarError(e),
     });
   }
@@ -197,7 +278,7 @@ export class Usuarios {
   }
 
   /** Valores iniciales del formulario (rol REC por defecto). */
-  private formularioVacio(): UsuarioNuevo {
+  private formularioVacio(): FormularioUsuario {
     return { nombre: '', correo: '', contrasena: '', rol: 2 };
   }
 }
