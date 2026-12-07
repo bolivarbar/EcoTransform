@@ -32,7 +32,7 @@ public class EcoTransformDbContext : DbContext
         // Configuración de la tabla Proveedores.
         modelBuilder.Entity<Proveedor>(entidad =>
         {
-            entidad.ToTable("Proveedores");
+            entidad.ToTable("Proveedores", "abastecimiento");
             entidad.HasKey(p => p.Id);
             entidad.Property(p => p.Nombre).IsRequired().HasMaxLength(150);
             entidad.Property(p => p.Identificacion).IsRequired().HasMaxLength(20);
@@ -47,7 +47,7 @@ public class EcoTransformDbContext : DbContext
         // Configuración de la tabla TiposMaterial.
         modelBuilder.Entity<TipoMaterial>(entidad =>
         {
-            entidad.ToTable("TiposMaterial");
+            entidad.ToTable("TiposMaterial", "catalogo");
             entidad.HasKey(t => t.Id);
             entidad.Property(t => t.Nombre).IsRequired().HasMaxLength(100);
             entidad.Property(t => t.Descripcion).HasMaxLength(250);
@@ -94,7 +94,7 @@ public class EcoTransformDbContext : DbContext
         // Configuración de la tabla Lotes.
         modelBuilder.Entity<Lote>(entidad =>
         {
-            entidad.ToTable("Lotes");
+            entidad.ToTable("Lotes", "abastecimiento");
             entidad.HasKey(l => l.Id);
             entidad.Property(l => l.Codigo).IsRequired().HasMaxLength(30);
             entidad.Property(l => l.PesoKg).HasPrecision(10, 2);
@@ -121,7 +121,7 @@ public class EcoTransformDbContext : DbContext
         // Configuración de la tabla Productos.
         modelBuilder.Entity<Producto>(entidad =>
         {
-            entidad.ToTable("Productos");
+            entidad.ToTable("Productos", "produccion");
             entidad.HasKey(p => p.Id);
             entidad.Property(p => p.Nombre).IsRequired().HasMaxLength(150);
             entidad.Property(p => p.Categoria).IsRequired().HasMaxLength(100);
@@ -175,7 +175,7 @@ public class EcoTransformDbContext : DbContext
         // para no dejar un hash de contraseña fijo dentro del repositorio.
         modelBuilder.Entity<Usuario>(entidad =>
         {
-            entidad.ToTable("Usuarios");
+            entidad.ToTable("Usuarios", "seguridad");
             entidad.HasKey(u => u.Id);
             entidad.Property(u => u.Nombre).IsRequired().HasMaxLength(150);
             entidad.Property(u => u.Correo).IsRequired().HasMaxLength(150);

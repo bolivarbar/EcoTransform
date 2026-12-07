@@ -77,7 +77,7 @@ namespace EcoTransform.Api.Migrations
 
                     b.HasIndex("TipoMaterialId");
 
-                    b.ToTable("Lotes", (string)null);
+                    b.ToTable("Lotes", "abastecimiento");
                 });
 
             modelBuilder.Entity("EcoTransform.Api.Entities.Producto", b =>
@@ -122,7 +122,7 @@ namespace EcoTransform.Api.Migrations
                     b.HasIndex("Nombre")
                         .IsUnique();
 
-                    b.ToTable("Productos", (string)null);
+                    b.ToTable("Productos", "produccion");
 
                     b.HasData(
                         new
@@ -201,7 +201,7 @@ namespace EcoTransform.Api.Migrations
                     b.HasIndex("Identificacion")
                         .IsUnique();
 
-                    b.ToTable("Proveedores", (string)null);
+                    b.ToTable("Proveedores", "abastecimiento");
                 });
 
             modelBuilder.Entity("EcoTransform.Api.Entities.TipoMaterial", b =>
@@ -240,7 +240,7 @@ namespace EcoTransform.Api.Migrations
                     b.HasIndex("Nombre")
                         .IsUnique();
 
-                    b.ToTable("TiposMaterial", (string)null);
+                    b.ToTable("TiposMaterial", "catalogo");
 
                     b.HasData(
                         new
@@ -314,7 +314,7 @@ namespace EcoTransform.Api.Migrations
                     b.HasIndex("Correo")
                         .IsUnique();
 
-                    b.ToTable("Usuarios", (string)null);
+                    b.ToTable("Usuarios", "seguridad");
                 });
 
             modelBuilder.Entity("EcoTransform.Api.Entities.Lote", b =>
