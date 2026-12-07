@@ -17,7 +17,10 @@ interface FormularioLote {
   observaciones: string;
 }
 
-/** Recepción y clasificación de lotes: ADM y REC registran y clasifican; ING y GES consultan. */
+/**
+ * Recepción y clasificación de lotes: ADM y REC registran, editan, clasifican,
+ * desactivan y reactivan; ING y GES consultan.
+ */
 @Component({
   selector: 'app-lotes',
   imports: [FormsModule, DatePipe],
@@ -49,7 +52,7 @@ interface FormularioLote {
 
       @if (mostrarFormulario()) {
         <form (ngSubmit)="guardar()">
-          <h3>Registrar lote</h3>
+          <h3>{{ idEditando() === null ? 'Registrar lote' : 'Editar lote' }}</h3>
 
           <label>Proveedor
             <select name="proveedor" [(ngModel)]="formulario.proveedorId">
@@ -107,7 +110,7 @@ interface FormularioLote {
         </thead>
         <tbody>
           @for (l of lotes(); track l.id) {
-            <tr>
+            <tr [class.inactivo]="!l.activo">
               <td>{{ l.codigo }}</td>
               <td>{{ fechaUtc(l.fechaRecepcion) | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>{{ l.proveedor?.nombre }}</td>
@@ -115,13 +118,19 @@ interface FormularioLote {
               <td>{{ l.pesoKg }}</td>
               <td>{{ l.purezaMedida }}</td>
               <td>{{ l.contaminacionMedida }}</td>
-              <td>{{ nombresEstado[l.estado] }}</td>
+              <td>{{ nombresEstado[l.estado] }}{{ l.activo ? '' : ' (inactivo)' }}</td>
               <td>{{ l.observaciones }}</td>
               @if (puedeRegistrar) {
                 <td>
-                  <!-- Solo se clasifican los lotes que siguen en estado Recibido. -->
-                  @if (l.estado === 1) {
+                  <!-- Solo se editan y clasifican los lotes activos que siguen en estado Recibido. -->
+                  @if (l.activo && l.estado === 1) {
+                    <button type="button" (click)="editar(l)">Editar</button>
                     <button type="button" (click)="clasificar(l)">Clasificar</button>
+                  }
+                  @if (l.activo) {
+                    <button type="button" (click)="desactivar(l)">Desactivar</button>
+                  } @else {
+                    <button type="button" (click)="reactivar(l)">Reactivar</button>
                   }
                 </td>
               }
@@ -142,6 +151,7 @@ interface FormularioLote {
     form input, form select { display: block; width: 100%; }
     table { border-collapse: collapse; width: 100%; }
     th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
+    tr.inactivo td { color: #888; background: #f5f5f5; }
     button { margin-right: 0.4rem; cursor: pointer; }
     .error { color: #b00020; }
     .aviso { color: #2e7d32; }
@@ -157,7 +167,7 @@ export class Lotes {
   readonly nombresEstado = NOMBRES_ESTADO;
   readonly estados: EstadoLote[] = [1, 2, 3];
 
-  // Solo ADM y REC registran y clasifican.
+  // Solo ADM y REC registran, editan, clasifican, desactivan y reactivan.
   readonly puedeRegistrar = this.auth.tieneRol('ADM', 'REC');
 
   // Estado de la pantalla.
@@ -167,6 +177,9 @@ export class Lotes {
   readonly error = signal('');
   readonly aviso = signal('');
   readonly mostrarFormulario = signal(false);
+
+  // Id del lote que se está editando (null = se está registrando uno nuevo).
+  readonly idEditando = signal<number | null>(null);
 
   filtroEstado: EstadoLote | 0 = 0;
   formulario: FormularioLote = this.formularioVacio();
@@ -195,9 +208,26 @@ export class Lotes {
     this.cargar();
   }
 
-  /** Abre el formulario de registro. */
+  /** Abre el formulario para registrar un lote nuevo. */
   nuevo(): void {
     this.formulario = this.formularioVacio();
+    this.idEditando.set(null);
+    this.error.set('');
+    this.aviso.set('');
+    this.mostrarFormulario.set(true);
+  }
+
+  /** Abre el formulario con los datos del lote para modificarlos. */
+  editar(lote: Lote): void {
+    this.formulario = {
+      proveedorId: lote.proveedorId,
+      tipoMaterialId: lote.tipoMaterialId,
+      pesoKg: lote.pesoKg,
+      purezaMedida: lote.purezaMedida,
+      contaminacionMedida: lote.contaminacionMedida,
+      observaciones: lote.observaciones ?? '',
+    };
+    this.idEditando.set(lote.id);
     this.error.set('');
     this.aviso.set('');
     this.mostrarFormulario.set(true);
@@ -206,10 +236,11 @@ export class Lotes {
   /** Cierra el formulario sin guardar. */
   cancelar(): void {
     this.mostrarFormulario.set(false);
+    this.idEditando.set(null);
     this.error.set('');
   }
 
-  /** Registra el lote en la API. */
+  /** Guarda el formulario: registra o edita según corresponda. */
   guardar(): void {
     const f = this.formulario;
 
@@ -220,17 +251,33 @@ export class Lotes {
       return;
     }
 
-    this.servicio.registrar({
+    const datos = {
       proveedorId: f.proveedorId,
       tipoMaterialId: f.tipoMaterialId,
       pesoKg: f.pesoKg,
       purezaMedida: f.purezaMedida,
       contaminacionMedida: f.contaminacionMedida,
       observaciones: f.observaciones.trim() || null,
-    }).subscribe({
+    };
+
+    const id = this.idEditando();
+
+    if (id === null) {
+      this.servicio.registrar(datos).subscribe({
+        next: (lote) => {
+          this.cancelar();
+          this.aviso.set(`Lote ${lote.codigo} registrado.`);
+          this.cargar();
+        },
+        error: (e: HttpErrorResponse) => this.mostrarError(e),
+      });
+      return;
+    }
+
+    this.servicio.editar(id, datos).subscribe({
       next: (lote) => {
         this.cancelar();
-        this.aviso.set(`Lote ${lote.codigo} registrado.`);
+        this.aviso.set(`Lote ${lote.codigo} actualizado.`);
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.mostrarError(e),
@@ -240,10 +287,43 @@ export class Lotes {
   /** Pide a la API que acepte o rechace el lote. */
   clasificar(lote: Lote): void {
     this.error.set('');
+    this.aviso.set('');
 
     this.servicio.clasificar(lote.id).subscribe({
       next: (resultado) => {
         this.aviso.set(`Lote ${resultado.codigo}: ${this.nombresEstado[resultado.estado]}.`);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Desactiva el lote (baja lógica), previa confirmación. */
+  desactivar(lote: Lote): void {
+    if (!confirm(`¿Desactivar el lote "${lote.codigo}"?`)) {
+      return;
+    }
+
+    this.error.set('');
+    this.aviso.set('');
+
+    this.servicio.desactivar(lote.id).subscribe({
+      next: () => {
+        this.aviso.set(`Lote ${lote.codigo} desactivado.`);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Reactiva un lote desactivado. */
+  reactivar(lote: Lote): void {
+    this.error.set('');
+    this.aviso.set('');
+
+    this.servicio.reactivar(lote.id).subscribe({
+      next: () => {
+        this.aviso.set(`Lote ${lote.codigo} reactivado.`);
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.mostrarError(e),

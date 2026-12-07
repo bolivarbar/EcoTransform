@@ -18,6 +18,16 @@ public record CrearLoteSolicitud(
     decimal PurezaMedida,
     decimal ContaminacionMedida,
     string? Observaciones);
+/// <summary>
+/// Datos que se pueden modificar de un lote que aún no fue clasificado.
+/// </summary>
+public record EditarLoteSolicitud(
+    int ProveedorId,
+    int TipoMaterialId,
+    decimal PesoKg,
+    decimal PurezaMedida,
+    decimal ContaminacionMedida,
+    string? Observaciones);
 
 /// <summary>
 /// Recepción y clasificación de lotes (módulos 02 y 03).
@@ -209,5 +219,112 @@ public class LotesController : ControllerBase
         await _contexto.SaveChangesAsync();
 
         return Ok(lote);
+    }
+
+    /// <summary>
+    /// Edita un lote (solo ADM y REC). Solo se permite mientras está en estado "Recibido",
+    /// es decir, antes de clasificarlo.
+    /// </summary>
+    /// <param name="id">Identificador del lote a editar.</param>
+    /// <param name="solicitud">Nuevos datos del lote.</param>
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADM,REC")]
+    public async Task<ActionResult<Lote>> Editar(int id, EditarLoteSolicitud solicitud)
+    {
+        var lote = await _contexto.Lotes.FindAsync(id);
+
+        if (lote is null)
+        {
+            return NotFound();
+        }
+
+        if (!lote.Activo)
+        {
+            return Conflict("El lote está desactivado. Reactívelo para editarlo.");
+        }
+
+        // Un lote ya clasificado no se puede modificar.
+        if (lote.Estado != EstadoLote.Recibido)
+        {
+            return Conflict("Solo se pueden editar lotes que aún no fueron clasificados.");
+        }
+
+        if (solicitud.PesoKg <= 0)
+        {
+            return BadRequest("El peso del lote debe ser mayor a 0.");
+        }
+
+        if (solicitud.PurezaMedida < 0 || solicitud.PurezaMedida > 100 ||
+            solicitud.ContaminacionMedida < 0 || solicitud.ContaminacionMedida > 100)
+        {
+            return BadRequest("La pureza y la contaminación deben estar entre 0 y 100.");
+        }
+
+        var proveedor = await _contexto.Proveedores.FindAsync(solicitud.ProveedorId);
+
+        if (proveedor is null || !proveedor.Activo)
+        {
+            return BadRequest("El proveedor no existe o está inactivo.");
+        }
+
+        var tipo = await _contexto.TiposMaterial.FindAsync(solicitud.TipoMaterialId);
+
+        if (tipo is null || !tipo.Activo)
+        {
+            return BadRequest("El tipo de material no existe o está inactivo.");
+        }
+
+        lote.ProveedorId = solicitud.ProveedorId;
+        lote.TipoMaterialId = solicitud.TipoMaterialId;
+        lote.PesoKg = solicitud.PesoKg;
+        lote.PurezaMedida = solicitud.PurezaMedida;
+        lote.ContaminacionMedida = solicitud.ContaminacionMedida;
+        lote.Observaciones = solicitud.Observaciones;
+
+        await _contexto.SaveChangesAsync();
+
+        return Ok(lote);
+    }
+
+    /// <summary>
+    /// Desactiva un lote (baja lógica, solo ADM y REC). El lote no se elimina de la base.
+    /// </summary>
+    /// <param name="id">Identificador del lote a desactivar.</param>
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADM,REC")]
+    public async Task<IActionResult> Desactivar(int id)
+    {
+        var lote = await _contexto.Lotes.FindAsync(id);
+
+        if (lote is null)
+        {
+            return NotFound();
+        }
+
+        lote.Activo = false;
+        await _contexto.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Reactiva un lote que fue desactivado (solo ADM y REC).
+    /// </summary>
+    /// <param name="id">Identificador del lote a reactivar.</param>
+    [HttpPut("{id:int}/reactivar")]
+    [Authorize(Roles = "ADM,REC")]
+    public async Task<IActionResult> Reactivar(int id)
+    {
+        var lote = await _contexto.Lotes.FindAsync(id);
+
+        if (lote is null)
+        {
+            return NotFound();
+        }
+
+        lote.Activo = true;
+        await _contexto.SaveChangesAsync();
+
+        return NoContent();
     }
 }

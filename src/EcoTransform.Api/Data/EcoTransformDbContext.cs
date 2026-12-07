@@ -101,6 +101,7 @@ public class EcoTransformDbContext : DbContext
             entidad.Property(l => l.PurezaMedida).HasPrecision(5, 2);
             entidad.Property(l => l.ContaminacionMedida).HasPrecision(5, 2);
             entidad.Property(l => l.Observaciones).HasMaxLength(500);
+            entidad.Property(l => l.Activo).HasDefaultValue(true);
 
             // No se permiten dos lotes con el mismo código.
             entidad.HasIndex(l => l.Codigo).IsUnique();

@@ -52,6 +52,9 @@ public class Lote
     // Motivo de aceptación o rechazo y otras observaciones.
     public string? Observaciones { get; set; }
 
+    // Baja lógica: un lote desactivado no se elimina, solo deja de usarse.
+    public bool Activo { get; set; } = true;
+
     // Usuario que registró el lote (trazabilidad, módulo 12).
     // Es opcional porque los lotes creados antes del login no tienen usuario.
     public int? RegistradoPorId { get; set; }

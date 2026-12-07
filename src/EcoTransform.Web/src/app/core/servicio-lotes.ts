@@ -30,6 +30,7 @@ export interface Lote {
   estado: EstadoLote;
   observaciones: string | null;
   registradoPorId: number | null;
+    activo: boolean;
 }
 
 /** Datos para registrar un lote; el resto lo asigna la API. */
@@ -68,5 +69,20 @@ export class ServicioLotes {
   /** Acepta o rechaza un lote según los criterios de su tipo de material (solo ADM y REC). */
   clasificar(id: number): Observable<Lote> {
     return this.http.post<Lote>(`${this.url}/${id}/clasificar`, {});
+  }
+  
+  /** Edita un lote que aún no fue clasificado (solo ADM y REC). */
+  editar(id: number, datos: LoteNuevo): Observable<Lote> {
+    return this.http.put<Lote>(`${this.url}/${id}`, datos);
+  }
+
+  /** Desactiva un lote (baja lógica, solo ADM y REC). */
+  desactivar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
+  /** Reactiva un lote desactivado (solo ADM y REC). */
+  reactivar(id: number): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/reactivar`, {});
   }
 }
