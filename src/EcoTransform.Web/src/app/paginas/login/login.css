@@ -1,4 +1,4 @@
-/* Estilos de la pantalla de inicio de sesión */
+/* Estilos de la pantalla de acceso */
 
 /* Contenedor que centra la tarjeta en la pantalla */
 .contenedor-login {
@@ -14,10 +14,11 @@
 /* Tarjeta blanca con el formulario */
 .tarjeta-login {
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
   background: #ffffff;
   border-radius: 12px;
-  padding: 32px 28px;
+  border-top: 5px solid #2e7d32;
+  padding: 30px 28px 24px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   box-sizing: border-box;
 }
@@ -30,10 +31,20 @@ h1 {
 }
 
 .subtitulo {
-  margin: 4px 0 24px;
+  margin: 4px 0 18px;
   text-align: center;
   color: #666666;
   font-size: 0.9rem;
+}
+
+h2 {
+  margin: 0 0 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e0e0e0;
+  text-align: center;
+  color: #333333;
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
 label {
@@ -58,16 +69,43 @@ input:focus {
   box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
 }
 
-/* Mensaje de error de credenciales */
-.error {
+.ayuda {
+  margin: 12px 0 0;
+  color: #555555;
+  font-size: 0.9rem;
+}
+
+/* Mensajes */
+.error,
+.aviso,
+.codigo-demo {
   margin: 14px 0 0;
   padding: 8px 12px;
-  background: #ffebee;
-  color: #c62828;
   border-radius: 8px;
   font-size: 0.9rem;
 }
 
+.error {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.aviso {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.codigo-demo {
+  background: #fff8e1;
+  color: #5d4037;
+}
+
+.codigo-demo strong {
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+}
+
+/* Botón principal */
 button {
   width: 100%;
   margin-top: 22px;
@@ -87,4 +125,27 @@ button:hover:not(:disabled) {
 button:disabled {
   background: #9e9e9e;
   cursor: not-allowed;
+}
+
+/* Enlaces de texto bajo el formulario */
+.enlaces {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button.enlace {
+  width: auto;
+  margin: 0;
+  padding: 4px 0;
+  background: none;
+  color: #2e7d32;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+button.enlace:hover:not(:disabled) {
+  background: none;
+  color: #1b5e20;
 }

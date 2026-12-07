@@ -280,6 +280,41 @@ namespace EcoTransform.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EcoTransform.Api.Entities.TokenRecuperacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodigoHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaExpira")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Usado")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("TokensRecuperacion", "seguridad");
+                });
+
             modelBuilder.Entity("EcoTransform.Api.Entities.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -345,6 +380,17 @@ namespace EcoTransform.Api.Migrations
                     b.Navigation("RegistradoPor");
 
                     b.Navigation("TipoMaterial");
+                });
+
+            modelBuilder.Entity("EcoTransform.Api.Entities.TokenRecuperacion", b =>
+                {
+                    b.HasOne("EcoTransform.Api.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 #pragma warning restore 612, 618
         }

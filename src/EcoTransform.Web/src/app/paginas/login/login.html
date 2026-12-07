@@ -1,38 +1,132 @@
-<!-- Pantalla de inicio de sesión de EcoTransform -->
+<!-- Pantalla de acceso de EcoTransform: ingresar, crear cuenta y recuperar contraseña -->
 <main class="contenedor-login">
   <section class="tarjeta-login">
     <h1>EcoTransform</h1>
     <p class="subtitulo">Plataforma de economía circular</p>
 
-    <!-- Formulario: al enviarlo se llama al método ingresar() del componente -->
-    <form (ngSubmit)="ingresar()" #formulario="ngForm">
-      <label for="correo">Correo electrónico</label>
-      <input
-        id="correo"
-        name="correo"
-        type="email"
-        [(ngModel)]="correo"
-        required
-        autocomplete="username"
-        placeholder="usuario@ecotransform.com" />
+    <h2>{{ titulo }}</h2>
 
-      <label for="contrasena">Contraseña</label>
-      <input
-        id="contrasena"
-        name="contrasena"
-        type="password"
-        [(ngModel)]="contrasena"
-        required
-        autocomplete="current-password" />
+    @if (aviso()) {
+      <p class="aviso">{{ aviso() }}</p>
+    }
 
-      <!-- Mensaje de error cuando las credenciales no son válidas -->
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
+    @if (codigoDemo()) {
+      <p class="codigo-demo">
+        Modo desarrollo: no hay servidor de correo, su código es
+        <strong>{{ codigoDemo() }}</strong>
+      </p>
+    }
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    @switch (modo()) {
+      @case ('login') {
+        <form (ngSubmit)="ingresar()">
+          <label for="correo">Correo electrónico</label>
+          <input id="correo" name="correo" type="email" [(ngModel)]="correo"
+                 autocomplete="username" placeholder="usuario@ecotransform.com" />
+
+          <label for="contrasena">Contraseña</label>
+          <input id="contrasena" name="contrasena" type="password" [(ngModel)]="contrasena"
+                 autocomplete="current-password" />
+
+          <button type="submit" [disabled]="cargando()">
+            {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
+          </button>
+        </form>
+
+        <div class="enlaces">
+          <button type="button" class="enlace" (click)="cambiarModo('olvide')">
+            ¿Olvidó su contraseña?
+          </button>
+          <button type="button" class="enlace" (click)="cambiarModo('registro')">
+            Crear una cuenta
+          </button>
+        </div>
       }
 
-      <button type="submit" [disabled]="formulario.invalid || cargando()">
-        {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
-      </button>
-    </form>
+      @case ('registro') {
+        <form (ngSubmit)="registrar()" autocomplete="off">
+          <label for="nombre">Nombre completo</label>
+          <input id="nombre" name="nombre" [(ngModel)]="nombre" autocomplete="name" />
+
+          <label for="correo-r">Correo electrónico</label>
+          <input id="correo-r" name="correo" type="email" [(ngModel)]="correo"
+                 autocomplete="email" />
+
+          <label for="contrasena-r">Contraseña (mínimo 8 caracteres)</label>
+          <input id="contrasena-r" name="contrasena" type="password" [(ngModel)]="contrasena"
+                 autocomplete="new-password" />
+
+          <label for="confirmar-r">Repita la contraseña</label>
+          <input id="confirmar-r" name="confirmar" type="password" [(ngModel)]="confirmar"
+                 autocomplete="new-password" />
+
+          <button type="submit" [disabled]="cargando()">
+            {{ cargando() ? 'Creando...' : 'Crear cuenta' }}
+          </button>
+        </form>
+
+        <div class="enlaces">
+          <button type="button" class="enlace" (click)="cambiarModo('login')">
+            Ya tengo cuenta
+          </button>
+        </div>
+      }
+
+      @case ('olvide') {
+        <form (ngSubmit)="pedirCodigo()">
+          <p class="ayuda">
+            Escriba el correo de su cuenta y se generará un código de 6 dígitos
+            válido por 15 minutos.
+          </p>
+
+          <label for="correo-o">Correo electrónico</label>
+          <input id="correo-o" name="correo" type="email" [(ngModel)]="correo"
+                 autocomplete="username" />
+
+          <button type="submit" [disabled]="cargando()">
+            {{ cargando() ? 'Generando...' : 'Generar código' }}
+          </button>
+        </form>
+
+        <div class="enlaces">
+          <button type="button" class="enlace" (click)="cambiarModo('login')">
+            Volver a iniciar sesión
+          </button>
+        </div>
+      }
+
+      @case ('restablecer') {
+        <form (ngSubmit)="restablecer()" autocomplete="off">
+          <label for="correo-e">Correo electrónico</label>
+          <input id="correo-e" name="correo" type="email" [(ngModel)]="correo" />
+
+          <label for="codigo">Código de 6 dígitos</label>
+          <input id="codigo" name="codigo" [(ngModel)]="codigo" maxlength="6"
+                 inputmode="numeric" autocomplete="one-time-code" />
+
+          <label for="nueva">Nueva contraseña (mínimo 8 caracteres)</label>
+          <input id="nueva" name="nueva" type="password" [(ngModel)]="nuevaContrasena"
+                 autocomplete="new-password" />
+
+          <label for="confirmar-e">Repita la contraseña</label>
+          <input id="confirmar-e" name="confirmar" type="password" [(ngModel)]="confirmar"
+                 autocomplete="new-password" />
+
+          <button type="submit" [disabled]="cargando()">
+            {{ cargando() ? 'Guardando...' : 'Cambiar contraseña' }}
+          </button>
+        </form>
+
+        <div class="enlaces">
+          <button type="button" class="enlace" (click)="cambiarModo('login')">
+            Volver a iniciar sesión
+          </button>
+        </div>
+      }
+    }
   </section>
 </main>

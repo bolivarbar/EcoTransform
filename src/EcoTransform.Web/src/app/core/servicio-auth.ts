@@ -6,6 +6,27 @@ import { LoginRespuesta, LoginSolicitud, RolUsuario } from './modelos';
 /** Dirección base de la API de EcoTransform (puerto de desarrollo). */
 export const URL_API = 'http://localhost:5069/api';
 
+/** Respuesta de la API al pedir un código de recuperación. */
+export interface RespuestaOlvide {
+  mensaje: string;
+  /** Solo viene en desarrollo (no hay servidor de correo). */
+  codigoDemo?: string;
+}
+
+/** Datos para crear una cuenta nueva. */
+export interface RegistroSolicitud {
+  nombre: string;
+  correo: string;
+  contrasena: string;
+}
+
+/** Datos para cambiar la contraseña con el código recibido. */
+export interface RestablecerSolicitud {
+  correo: string;
+  codigo: string;
+  nuevaContrasena: string;
+}
+
 /**
  * Servicio de autenticación: inicia y cierra sesión, guarda el token y los
  * datos del usuario en el navegador, y permite consultar su rol.
@@ -39,6 +60,20 @@ export class ServicioAuth {
         this._sesion.set(respuesta);
       })
     );
+  }
+    /** Crea una cuenta nueva (rol cliente). */
+  registrar(datos: RegistroSolicitud): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(`${URL_API}/auth/registro`, datos);
+  }
+
+  /** Pide un código de recuperación de contraseña para el correo indicado. */
+  olvideContrasena(correo: string): Observable<RespuestaOlvide> {
+    return this.http.post<RespuestaOlvide>(`${URL_API}/auth/olvide-contrasena`, { correo });
+  }
+
+  /** Cambia la contraseña usando el código recibido. */
+  restablecerContrasena(datos: RestablecerSolicitud): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(`${URL_API}/auth/restablecer-contrasena`, datos);
   }
 
   /** Cierra la sesión: borra el token y los datos del usuario. */

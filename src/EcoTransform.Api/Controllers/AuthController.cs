@@ -1,4 +1,6 @@
-﻿using EcoTransform.Api.Data;
+﻿using System.Net.Mail;
+using System.Security.Cryptography;
+using EcoTransform.Api.Data;
 using EcoTransform.Api.Dtos;
 using EcoTransform.Api.Entities;
 using EcoTransform.Api.Services;
@@ -9,24 +11,45 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EcoTransform.Api.Controllers;
 
+/// <summary>Datos para crear una cuenta nueva desde la pantalla de login.</summary>
+public record RegistroSolicitud(string Nombre, string Correo, string Contrasena);
+
+/// <summary>Datos para pedir un código de recuperación de contraseña.</summary>
+public record OlvideContrasenaSolicitud(string Correo);
+
+/// <summary>Datos para cambiar la contraseña usando el código recibido.</summary>
+public record RestablecerContrasenaSolicitud(string Correo, string Codigo, string NuevaContrasena);
+
 /// <summary>
-/// Controlador de autenticación: permite iniciar sesión y obtener un token JWT.
+/// Controlador de autenticación: inicio de sesión (token JWT), registro de cuentas
+/// y recuperación de contraseña con código temporal.
 /// </summary>
 [ApiController]
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
+    // El código de recuperación vale 15 minutos y admite 5 intentos.
+    private const int MinutosValidezCodigo = 15;
+    private const int MaximoIntentos = 5;
+    private const int LongitudMinimaContrasena = 8;
+
     private readonly EcoTransformDbContext _contexto;
     private readonly TokenService _tokenService;
+    private readonly IWebHostEnvironment _entorno;
     private readonly PasswordHasher<Usuario> _hasher = new();
 
     /// <summary>
-    /// Recibe el contexto de base de datos y el servicio que genera los tokens.
+    /// Recibe el contexto de base de datos, el servicio que genera los tokens
+    /// y el entorno de ejecución (Development o Production).
     /// </summary>
-    public AuthController(EcoTransformDbContext contexto, TokenService tokenService)
+    public AuthController(
+        EcoTransformDbContext contexto,
+        TokenService tokenService,
+        IWebHostEnvironment entorno)
     {
         _contexto = contexto;
         _tokenService = tokenService;
+        _entorno = entorno;
     }
 
     /// <summary>
@@ -73,5 +96,182 @@ public class AuthController : ControllerBase
             Correo = usuario.Correo,
             Rol = usuario.Rol.ToString()
         });
+    }
+
+    /// <summary>
+    /// Registra una cuenta nueva. Las cuentas creadas aquí siempre son de rol CLI (cliente);
+    /// los demás roles los asigna un administrador desde la gestión de usuarios.
+    /// </summary>
+    /// <param name="solicitud">Nombre, correo y contraseña de la cuenta.</param>
+    [HttpPost("registro")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Registro(RegistroSolicitud solicitud)
+    {
+        var nombre = solicitud.Nombre.Trim();
+        var correo = solicitud.Correo.Trim().ToLower();
+
+        if (nombre.Length < 3)
+        {
+            return BadRequest("Escriba su nombre completo.");
+        }
+
+        if (!CorreoValido(correo))
+        {
+            return BadRequest("El correo no tiene un formato válido.");
+        }
+
+        if (solicitud.Contrasena.Length < LongitudMinimaContrasena)
+        {
+            return BadRequest($"La contraseña debe tener al menos {LongitudMinimaContrasena} caracteres.");
+        }
+
+        var existe = await _contexto.Usuarios.AnyAsync(u => u.Correo.ToLower() == correo);
+
+        if (existe)
+        {
+            return Conflict("Ya existe una cuenta con ese correo.");
+        }
+
+        var usuario = new Usuario
+        {
+            Nombre = nombre,
+            Correo = correo,
+            Rol = RolUsuario.CLI,
+            Activo = true,
+            FechaRegistro = DateTime.UtcNow
+        };
+
+        // La contraseña se guarda como hash, nunca en texto plano.
+        usuario.ContrasenaHash = _hasher.HashPassword(usuario, solicitud.Contrasena);
+
+        _contexto.Usuarios.Add(usuario);
+        await _contexto.SaveChangesAsync();
+
+        return Ok(new { mensaje = "Cuenta creada. Ya puede iniciar sesión." });
+    }
+
+    /// <summary>
+    /// Genera un código de 6 dígitos para recuperar la contraseña. El código se guarda
+    /// cifrado (hash) y vence a los 15 minutos. La respuesta es la misma exista o no el
+    /// correo, para no revelar qué cuentas están registradas.
+    /// Como el proyecto no tiene servidor de correo, en Development la respuesta incluye
+    /// el código para poder probar el flujo; en producción se enviaría por correo.
+    /// </summary>
+    /// <param name="solicitud">Correo de la cuenta.</param>
+    [HttpPost("olvide-contrasena")]
+    [AllowAnonymous]
+    public async Task<IActionResult> OlvideContrasena(OlvideContrasenaSolicitud solicitud)
+    {
+        var correo = solicitud.Correo.Trim().ToLower();
+
+        var usuario = await _contexto.Usuarios
+            .FirstOrDefaultAsync(u => u.Correo.ToLower() == correo && u.Activo);
+
+        const string mensaje = "Si el correo está registrado, se generó un código de recuperación válido por 15 minutos.";
+
+        if (usuario is null)
+        {
+            return Ok(new { mensaje });
+        }
+
+        // Los códigos anteriores que seguían vigentes quedan anulados.
+        var anteriores = await _contexto.TokensRecuperacion
+            .Where(t => t.UsuarioId == usuario.Id && !t.Usado)
+            .ToListAsync();
+
+        foreach (var anterior in anteriores)
+        {
+            anterior.Usado = true;
+        }
+
+        // Código aleatorio de 6 dígitos generado con un generador criptográfico.
+        var codigo = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+
+        _contexto.TokensRecuperacion.Add(new TokenRecuperacion
+        {
+            UsuarioId = usuario.Id,
+            CodigoHash = _hasher.HashPassword(usuario, codigo),
+            FechaCreacion = DateTime.UtcNow,
+            FechaExpira = DateTime.UtcNow.AddMinutes(MinutosValidezCodigo)
+        });
+
+        await _contexto.SaveChangesAsync();
+
+        // Solo en desarrollo se devuelve el código (no hay servidor de correo).
+        if (_entorno.IsDevelopment())
+        {
+            return Ok(new { mensaje, codigoDemo = codigo });
+        }
+
+        return Ok(new { mensaje });
+    }
+
+    /// <summary>
+    /// Cambia la contraseña si el código es correcto, no venció y no superó los intentos.
+    /// </summary>
+    /// <param name="solicitud">Correo, código de 6 dígitos y contraseña nueva.</param>
+    [HttpPost("restablecer-contrasena")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RestablecerContrasena(RestablecerContrasenaSolicitud solicitud)
+    {
+        const string mensajeInvalido = "El código es incorrecto o ya venció.";
+
+        if (solicitud.NuevaContrasena.Length < LongitudMinimaContrasena)
+        {
+            return BadRequest($"La contraseña debe tener al menos {LongitudMinimaContrasena} caracteres.");
+        }
+
+        var correo = solicitud.Correo.Trim().ToLower();
+
+        var usuario = await _contexto.Usuarios
+            .FirstOrDefaultAsync(u => u.Correo.ToLower() == correo && u.Activo);
+
+        if (usuario is null)
+        {
+            return BadRequest(mensajeInvalido);
+        }
+
+        // Se toma el código más reciente que siga vigente.
+        var ahora = DateTime.UtcNow;
+        var token = await _contexto.TokensRecuperacion
+            .Where(t => t.UsuarioId == usuario.Id && !t.Usado
+                        && t.FechaExpira > ahora && t.Intentos < MaximoIntentos)
+            .OrderByDescending(t => t.FechaCreacion)
+            .FirstOrDefaultAsync();
+
+        if (token is null)
+        {
+            return BadRequest(mensajeInvalido);
+        }
+
+        var resultado = _hasher.VerifyHashedPassword(
+            usuario, token.CodigoHash, solicitud.Codigo.Trim());
+
+        if (resultado == PasswordVerificationResult.Failed)
+        {
+            // Cada error suma un intento; al llegar al máximo el código se anula.
+            token.Intentos++;
+            await _contexto.SaveChangesAsync();
+            return BadRequest(mensajeInvalido);
+        }
+
+        usuario.ContrasenaHash = _hasher.HashPassword(usuario, solicitud.NuevaContrasena);
+        token.Usado = true;
+        await _contexto.SaveChangesAsync();
+
+        return Ok(new { mensaje = "Contraseña actualizada. Ya puede iniciar sesión." });
+    }
+
+    /// <summary>Comprueba que el texto tenga formato de correo electrónico.</summary>
+    private static bool CorreoValido(string correo)
+    {
+        try
+        {
+            return new MailAddress(correo).Address == correo;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

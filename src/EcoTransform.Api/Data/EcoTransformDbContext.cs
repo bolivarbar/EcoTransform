@@ -25,6 +25,9 @@ public class EcoTransformDbContext : DbContext
     // Usuarios del sistema (login y roles).
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
+    // Códigos temporales para recuperar la contraseña.
+    public DbSet<TokenRecuperacion> TokensRecuperacion => Set<TokenRecuperacion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -187,6 +190,20 @@ public class EcoTransformDbContext : DbContext
 
             // No se permiten dos usuarios con el mismo correo.
             entidad.HasIndex(u => u.Correo).IsUnique();
+        });
+
+        // Configuración de la tabla TokensRecuperacion (códigos para recuperar contraseña).
+        modelBuilder.Entity<TokenRecuperacion>(entidad =>
+        {
+            entidad.ToTable("TokensRecuperacion", "seguridad");
+            entidad.HasKey(t => t.Id);
+            entidad.Property(t => t.CodigoHash).IsRequired().HasMaxLength(500);
+
+            // Al borrar un usuario se borran también sus códigos de recuperación.
+            entidad.HasOne(t => t.Usuario)
+                .WithMany()
+                .HasForeignKey(t => t.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
