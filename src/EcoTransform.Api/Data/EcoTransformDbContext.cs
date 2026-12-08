@@ -3,6 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EcoTransform.Api.Data;
 
+/// <summary>
+/// Conecta las entidades del programa con las tablas de la base EcoTransformDB_Diseno.
+/// La base ya existe: sus cambios se hacen con scripts SQL, no con migraciones.
+/// </summary>
 public class EcoTransformDbContext : DbContext
 {
     public EcoTransformDbContext(DbContextOptions<EcoTransformDbContext> options)
@@ -32,7 +36,7 @@ public class EcoTransformDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Configuración de la tabla Proveedores.
+        // Proveedores.
         modelBuilder.Entity<Proveedor>(entidad =>
         {
             entidad.ToTable("Proveedores", "abastecimiento");
@@ -42,74 +46,38 @@ public class EcoTransformDbContext : DbContext
             entidad.Property(p => p.Telefono).HasMaxLength(20);
             entidad.Property(p => p.Correo).HasMaxLength(150);
             entidad.Property(p => p.Direccion).HasMaxLength(250);
-
-            // No se permiten dos proveedores con la misma identificación.
-            entidad.HasIndex(p => p.Identificacion).IsUnique();
         });
 
-        // Configuración de la tabla TiposMaterial.
+        // Tipos de material.
         modelBuilder.Entity<TipoMaterial>(entidad =>
         {
             entidad.ToTable("TiposMaterial", "catalogo");
             entidad.HasKey(t => t.Id);
             entidad.Property(t => t.Nombre).IsRequired().HasMaxLength(100);
-            entidad.Property(t => t.Descripcion).HasMaxLength(250);
+            entidad.Property(t => t.Descripcion).HasMaxLength(300);
             entidad.Property(t => t.PurezaMinima).HasPrecision(5, 2);
             entidad.Property(t => t.ContaminacionMaxima).HasPrecision(5, 2);
 
-            // No se permiten dos tipos de material con el mismo nombre.
-            entidad.HasIndex(t => t.Nombre).IsUnique();
-
-            // Datos iniciales: un tipo representativo por cada ruta de reciclaje.
-            entidad.HasData(
-                new TipoMaterial
-                {
-                    Id = 1,
-                    Nombre = "PET (botellas de plástico)",
-                    Ruta = RutaMaterial.Plastico,
-                    Descripcion = "Plástico PET limpio, sin tapas ni etiquetas.",
-                    PurezaMinima = 90m,
-                    ContaminacionMaxima = 10m,
-                    Activo = true
-                },
-                new TipoMaterial
-                {
-                    Id = 2,
-                    Nombre = "Caucho de neumáticos usados",
-                    Ruta = RutaMaterial.Caucho,
-                    Descripcion = "Neumáticos fuera de uso, con acero y fibras por separar.",
-                    PurezaMinima = 85m,
-                    ContaminacionMaxima = 15m,
-                    Activo = true
-                },
-                new TipoMaterial
-                {
-                    Id = 3,
-                    Nombre = "Residuos orgánicos para compost",
-                    Ruta = RutaMaterial.Organico,
-                    Descripcion = "Restos de cocina y vegetales, sin plásticos ni vidrio.",
-                    PurezaMinima = 95m,
-                    ContaminacionMaxima = 5m,
-                    Activo = true
-                });
+            // La ruta (enum) corresponde al Id de catalogo.RutasProceso.
+            entidad.Property(t => t.Ruta).HasColumnName("RutaProcesoId").HasConversion<int>();
         });
 
-        // Configuración de la tabla Lotes.
+        // Lotes.
         modelBuilder.Entity<Lote>(entidad =>
         {
             entidad.ToTable("Lotes", "abastecimiento");
             entidad.HasKey(l => l.Id);
-            entidad.Property(l => l.Codigo).IsRequired().HasMaxLength(30);
+            entidad.Property(l => l.Codigo).IsRequired().HasMaxLength(20);
             entidad.Property(l => l.PesoKg).HasPrecision(10, 2);
             entidad.Property(l => l.PurezaMedida).HasPrecision(5, 2);
             entidad.Property(l => l.ContaminacionMedida).HasPrecision(5, 2);
-            entidad.Property(l => l.Observaciones).HasMaxLength(500);
+            entidad.Property(l => l.Observaciones).HasMaxLength(1000);
             entidad.Property(l => l.Activo).HasDefaultValue(true);
 
-            // No se permiten dos lotes con el mismo código.
-            entidad.HasIndex(l => l.Codigo).IsUnique();
+            // El estado se guarda como tinyint.
+            entidad.Property(l => l.Estado).HasConversion<byte>();
 
-            // Cada lote pertenece a un proveedor (no se puede borrar un proveedor con lotes).
+            // Cada lote pertenece a un proveedor.
             entidad.HasOne(l => l.Proveedor)
                 .WithMany()
                 .HasForeignKey(l => l.ProveedorId)
@@ -122,84 +90,44 @@ public class EcoTransformDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Configuración de la tabla Productos.
+        // Productos.
         modelBuilder.Entity<Producto>(entidad =>
         {
             entidad.ToTable("Productos", "produccion");
             entidad.HasKey(p => p.Id);
             entidad.Property(p => p.Nombre).IsRequired().HasMaxLength(150);
-            entidad.Property(p => p.Categoria).IsRequired().HasMaxLength(100);
-            entidad.Property(p => p.Unidad).IsRequired().HasMaxLength(30);
+            entidad.Property(p => p.Categoria).IsRequired().HasMaxLength(60);
+            entidad.Property(p => p.Unidad).IsRequired().HasMaxLength(20);
             entidad.Property(p => p.PesoUnitarioKg).HasPrecision(10, 3);
-            entidad.Property(p => p.Descripcion).HasMaxLength(250);
+            entidad.Property(p => p.Descripcion).HasMaxLength(500);
 
-            // No se permiten dos productos con el mismo nombre.
-            entidad.HasIndex(p => p.Nombre).IsUnique();
-
-            // Datos iniciales: un producto de referencia por cada ruta de reciclaje.
-            // Los pesos unitarios son valores referenciales (supuestos educativos).
-            entidad.HasData(
-                new Producto
-                {
-                    Id = 1,
-                    Nombre = "Silla de plástico reciclado",
-                    Ruta = RutaMaterial.Plastico,
-                    Categoria = "Mobiliario",
-                    Unidad = "unidad",
-                    PesoUnitarioKg = 4.5m,
-                    Descripcion = "Silla fabricada con plástico reciclado.",
-                    Activo = true
-                },
-                new Producto
-                {
-                    Id = 2,
-                    Nombre = "Baldosa de piso de caucho reciclado",
-                    Ruta = RutaMaterial.Caucho,
-                    Categoria = "Construcción",
-                    Unidad = "unidad",
-                    PesoUnitarioKg = 3.2m,
-                    Descripcion = "Baldosa de piso con granulado de caucho de neumáticos.",
-                    Activo = true
-                },
-                new Producto
-                {
-                    Id = 3,
-                    Nombre = "Compost / abono orgánico",
-                    Ruta = RutaMaterial.Organico,
-                    Categoria = "Agricultura",
-                    Unidad = "kg",
-                    PesoUnitarioKg = 1m,
-                    Descripcion = "Abono obtenido por compostaje de residuos orgánicos.",
-                    Activo = true
-                });
+            // La ruta (enum) corresponde al Id de catalogo.RutasProceso.
+            entidad.Property(p => p.Ruta).HasColumnName("RutaProcesoId").HasConversion<int>();
         });
 
-        // Configuración de la tabla Usuarios.
-        // El primer usuario administrador se crea desde la API (no se siembra aquí),
-        // para no dejar un hash de contraseña fijo dentro del repositorio.
+        // Usuarios.
         modelBuilder.Entity<Usuario>(entidad =>
         {
             entidad.ToTable("Usuarios", "seguridad");
             entidad.HasKey(u => u.Id);
-            entidad.Property(u => u.Nombre).IsRequired().HasMaxLength(150);
+            entidad.Property(u => u.Nombre).IsRequired().HasMaxLength(100);
             entidad.Property(u => u.Correo).IsRequired().HasMaxLength(150);
             entidad.Property(u => u.ContrasenaHash).IsRequired().HasMaxLength(500);
 
-            // El rol se guarda como texto legible (ADM, REC, ING, GES, CLI).
-            entidad.Property(u => u.Rol).HasConversion<string>().HasMaxLength(3);
-
-            // No se permiten dos usuarios con el mismo correo.
-            entidad.HasIndex(u => u.Correo).IsUnique();
+            // El rol (enum) corresponde al Id de seguridad.Roles.
+            entidad.Property(u => u.Rol).HasColumnName("RolId").HasConversion<int>();
         });
 
-        // Configuración de la tabla TokensRecuperacion (códigos para recuperar contraseña).
+        // Códigos para recuperar la contraseña.
         modelBuilder.Entity<TokenRecuperacion>(entidad =>
         {
             entidad.ToTable("TokensRecuperacion", "seguridad");
             entidad.HasKey(t => t.Id);
-            entidad.Property(t => t.CodigoHash).IsRequired().HasMaxLength(500);
+            entidad.Property(t => t.CodigoHash).IsRequired().HasMaxLength(200);
 
-            // Al borrar un usuario se borran también sus códigos de recuperación.
+            // En la base la columna se llama FechaExpiracion.
+            entidad.Property(t => t.FechaExpira).HasColumnName("FechaExpiracion");
+
             entidad.HasOne(t => t.Usuario)
                 .WithMany()
                 .HasForeignKey(t => t.UsuarioId)

@@ -10,7 +10,7 @@ public class UsuarioCrearDto
 {
     /// <summary>Nombre completo del usuario.</summary>
     [Required(ErrorMessage = "El nombre es obligatorio.")]
-    [StringLength(150, ErrorMessage = "El nombre no puede superar los 150 caracteres.")]
+    [StringLength(100, ErrorMessage = "El nombre no puede superar los 100 caracteres.")]
     public string Nombre { get; set; } = string.Empty;
 
     /// <summary>Correo electrónico; debe ser único en el sistema.</summary>

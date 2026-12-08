@@ -29,23 +29,27 @@ import { Proveedor, ProveedorEditable, ServicioProveedores } from '../../core/se
 
       <!-- Formulario de alta y edición -->
       @if (mostrarFormulario()) {
-        <form class="formulario" (ngSubmit)="guardar()">
+        <form class="formulario" #f="ngForm" (ngSubmit)="guardar(f.invalid)">
           <h2>{{ editandoId() === null ? 'Nuevo proveedor' : 'Editar proveedor' }}</h2>
 
           <label>Nombre o razón social
-            <input name="nombre" [(ngModel)]="formulario.nombre" required />
+            <input name="nombre" [(ngModel)]="formulario.nombre" required maxlength="150" />
           </label>
           <label>Identificación (cédula o RUC)
-            <input name="identificacion" [(ngModel)]="formulario.identificacion" required />
+            <input name="identificacion" [(ngModel)]="formulario.identificacion" required maxlength="20" />
           </label>
           <label>Teléfono
-            <input name="telefono" [(ngModel)]="formulario.telefono" />
+            <input name="telefono" [(ngModel)]="formulario.telefono" maxlength="20" />
           </label>
           <label>Correo
-            <input name="correo" type="email" [(ngModel)]="formulario.correo" />
+            <input name="correo" type="email" email #correo="ngModel"
+              [(ngModel)]="formulario.correo" maxlength="150" />
+            @if (correo.invalid) {
+              <small class="error-campo">El correo no es válido.</small>
+            }
           </label>
           <label>Dirección
-            <input name="direccion" [(ngModel)]="formulario.direccion" />
+            <input name="direccion" [(ngModel)]="formulario.direccion" maxlength="250" />
           </label>
           <label class="casilla">
             <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" />
@@ -108,6 +112,7 @@ import { Proveedor, ProveedorEditable, ServicioProveedores } from '../../core/se
       border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
     .formulario label { display: grid; gap: 4px; font-size: 0.9rem; }
     .formulario input:not([type='checkbox']) { padding: 8px; border: 1px solid #bbb; border-radius: 6px; }
+    .error-campo { color: #b71c1c; }
     .casilla { display: flex !important; align-items: center; gap: 8px; }
     .botones { display: flex; gap: 10px; }
     table { width: 100%; border-collapse: collapse; background: #fff; }
@@ -186,8 +191,15 @@ export class Proveedores implements OnInit {
   }
 
   /** Crea o actualiza el proveedor según el modo del formulario. */
-  protected guardar(): void {
+  protected guardar(invalido: boolean | null): void {
     this.limpiarAvisos();
+
+    // No se envía nada si algún campo no cumple las validaciones.
+    if (invalido) {
+      this.error.set('Revisa los campos del formulario.');
+      return;
+    }
+
     const id = this.editandoId();
 
     // Los campos opcionales vacíos se envían como null.
@@ -229,7 +241,10 @@ export class Proveedores implements OnInit {
 
   /** Traduce el error HTTP a un mensaje comprensible. */
   private mostrarError(e: HttpErrorResponse): void {
-    if (e.status === 403) {
+    if (e.status === 400 && e.error?.errors) {
+      // La API devuelve los mensajes de validación agrupados por campo.
+      this.error.set(Object.values(e.error.errors as Record<string, string[]>).flat().join(' '));
+    } else if (e.status === 403) {
       this.error.set('No tienes permiso para realizar esta acción.');
     } else if (e.status === 409) {
       // La API devuelve el motivo como texto (identificación repetida).

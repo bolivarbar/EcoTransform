@@ -144,14 +144,16 @@ public class AuthController : ControllerBase
         var nombre = solicitud.Nombre.Trim();
         var correo = solicitud.Correo.Trim().ToLower();
 
-        if (nombre.Length < 3)
+        // El máximo coincide con la columna Nombre de seguridad.Usuarios.
+        if (nombre.Length < 3 || nombre.Length > 100)
         {
-            return BadRequest("Escriba su nombre completo.");
+            return BadRequest("Escriba su nombre completo (entre 3 y 100 caracteres).");
         }
 
-        if (!CorreoValido(correo))
+        // El máximo coincide con la columna Correo de seguridad.Usuarios.
+        if (correo.Length > 150 || !CorreoValido(correo))
         {
-            return BadRequest("El correo no tiene un formato válido.");
+            return BadRequest("El correo no tiene un formato válido o supera los 150 caracteres.");
         }
 
         if (solicitud.Contrasena.Length < LongitudMinimaContrasena)

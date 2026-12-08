@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,7 @@ namespace EcoTransform.Api.Controllers;
 /// <summary>
 /// Datos que se envían para registrar la recepción de un lote.
 /// El código, la fecha, el estado y el usuario que registra los asigna el sistema.
+/// Las observaciones admiten 800 caracteres para dejar espacio al resultado de la clasificación.
 /// </summary>
 public record CrearLoteSolicitud(
     int ProveedorId,
@@ -17,7 +19,9 @@ public record CrearLoteSolicitud(
     decimal PesoKg,
     decimal PurezaMedida,
     decimal ContaminacionMedida,
+    [StringLength(800, ErrorMessage = "Las observaciones admiten máximo 800 caracteres.")]
     string? Observaciones);
+
 /// <summary>
 /// Datos que se pueden modificar de un lote que aún no fue clasificado.
 /// </summary>
@@ -27,6 +31,7 @@ public record EditarLoteSolicitud(
     decimal PesoKg,
     decimal PurezaMedida,
     decimal ContaminacionMedida,
+    [StringLength(800, ErrorMessage = "Las observaciones admiten máximo 800 caracteres.")]
     string? Observaciones);
 
 /// <summary>
