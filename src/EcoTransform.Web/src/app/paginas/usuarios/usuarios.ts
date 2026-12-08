@@ -19,7 +19,7 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
   ADM: 1, REC: 2, ING: 3, GES: 4, CLI: 5,
 };
 
-/** Administración de usuarios (solo ADM): listar, registrar, editar, desactivar y reactivar. */
+/** Administración de usuarios (solo ADM): listar, registrar, editar, desactivar, reactivar y desbloquear. */
 @Component({
   selector: 'app-usuarios',
   imports: [FormsModule, DatePipe],
@@ -29,6 +29,7 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
 
       <div class="barra">
         <button type="button" (click)="nuevo()">Nuevo</button>
+        <button type="button" (click)="cargar()">Actualizar</button>
       </div>
 
       @if (error()) {
@@ -87,7 +88,9 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
               <td>{{ u.nombre }}</td>
               <td>{{ u.correo }}</td>
               <td>{{ u.rol }}</td>
-              <td>{{ u.activo ? 'Activo' : 'Inactivo' }}</td>
+              <td [class.bloqueado]="u.bloqueado">
+                {{ u.bloqueado ? 'Bloqueado' : u.activo ? 'Activo' : 'Inactivo' }}
+              </td>
               <td>{{ fechaUtc(u.fechaRegistro) | date: 'dd/MM/yyyy' }}</td>
               <td>
                 <button type="button" (click)="editar(u)">Editar</button>
@@ -95,6 +98,9 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
                   <button type="button" (click)="desactivar(u)">Desactivar</button>
                 } @else {
                   <button type="button" (click)="reactivar(u)">Reactivar</button>
+                }
+                @if (u.bloqueado) {
+                  <button type="button" (click)="desbloquear(u)">Desbloquear</button>
                 }
               </td>
             </tr>
@@ -117,6 +123,7 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
     button { margin-right: 0.4rem; cursor: pointer; }
     .error { color: #b00020; }
     .aviso { color: #2e7d32; }
+    .bloqueado { color: #b00020; font-weight: 700; }
   `,
 })
 export class Usuarios {
@@ -251,6 +258,20 @@ export class Usuarios {
     this.servicio.reactivar(usuario.id).subscribe({
       next: () => {
         this.aviso.set(`Usuario ${usuario.correo} reactivado.`);
+        this.cargar();
+      },
+      error: (e: HttpErrorResponse) => this.mostrarError(e),
+    });
+  }
+
+  /** Quita el bloqueo por intentos fallidos. */
+  desbloquear(usuario: Usuario): void {
+    this.error.set('');
+    this.aviso.set('');
+
+    this.servicio.desbloquear(usuario.id).subscribe({
+      next: () => {
+        this.aviso.set(`Usuario ${usuario.correo} desbloqueado.`);
         this.cargar();
       },
       error: (e: HttpErrorResponse) => this.mostrarError(e),

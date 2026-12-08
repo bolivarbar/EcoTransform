@@ -23,4 +23,7 @@ public class UsuarioRespuestaDto
 
     /// <summary>Fecha y hora (UTC) en que se creó la cuenta.</summary>
     public DateTime FechaRegistro { get; set; }
+
+    /// <summary>Indica si la cuenta está bloqueada en este momento por intentos fallidos.</summary>
+    public bool Bloqueado { get; set; }
 }

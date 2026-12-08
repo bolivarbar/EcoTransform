@@ -37,6 +37,9 @@ export class Login {
   readonly aviso = signal('');
   readonly cargando = signal(false);
 
+  /** Indica si las contraseñas se muestran como texto (botón del ojo). */
+  readonly verContrasena = signal(false);
+
   /** Código de recuperación mostrado en pantalla (solo en desarrollo, sin servidor de correo). */
   readonly codigoDemo = signal('');
 
@@ -50,12 +53,18 @@ export class Login {
     }
   }
 
+  /** Muestra u oculta lo escrito en los campos de contraseña. */
+  alternarContrasena(): void {
+    this.verContrasena.update((ver) => !ver);
+  }
+
   /** Cambia de formulario y limpia los mensajes y las contraseñas escritas. */
   cambiarModo(modo: Modo): void {
     this.modo.set(modo);
     this.error.set('');
     this.aviso.set('');
     this.codigoDemo.set('');
+    this.verContrasena.set(false);
     this.contrasena = '';
     this.confirmar = '';
     this.codigo = '';
@@ -81,8 +90,9 @@ export class Login {
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);
+        // En el 401 la API envía el mensaje con los intentos que quedan.
         this.error.set(e.status === 401
-          ? 'Correo o contraseña incorrectos.'
+          ? e.error?.mensaje ?? 'Correo o contraseña incorrectos.'
           : this.mensajeError(e));
       }
     });
@@ -200,7 +210,7 @@ export class Login {
     }
 
     if (typeof e.error === 'string' && e.error) {
-      // La API envía el texto del problema en los 400 y 409.
+      // La API envía el texto del problema en los 400, 409 y 423.
       return e.error;
     }
 

@@ -1,151 +1,96 @@
-/* Estilos de la pantalla de acceso */
+/* Ocupa toda la ventana, sin márgenes blancos */
+:host { position: fixed; inset: 0; overflow: auto; font-family: 'Segoe UI', Arial, sans-serif; }
+* { box-sizing: border-box; }
 
-/* Contenedor que centra la tarjeta en la pantalla */
-.contenedor-login {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
-  padding: 16px;
-  box-sizing: border-box;
+/* Dos columnas: marca a la izquierda y formulario a la derecha */
+.pantalla-acceso { display: grid; grid-template-columns: 1.2fr 1fr; min-height: 100%; }
+.panel-marca, .panel-formulario {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
 }
+.panel-marca { background: linear-gradient(150deg, #0f3d1e, #2e7d32); color: #fff; text-align: center; }
+.panel-formulario { background: #f2f7f2; }
 
-/* Tarjeta blanca con el formulario */
+h1 { margin: 0 0 12px; font-size: 2.4rem; }
+.eslogan { margin: 16px 0 4px; font-size: 1.6rem; font-weight: 600; animation: aparecer 1.5s ease both; }
+.descripcion { margin: 0; opacity: .8; }
+
+/* Logotipo animado */
+.ciclo { width: min(100%, 55vh); }
+.anillo { transform-origin: 200px 200px; animation: girar 14s linear infinite; }
+.pista { fill: none; stroke: #a5d6a7; stroke-width: 4; stroke-dasharray: 10 8; }
+.flecha { fill: #c8e6c9; }
+.centro { fill: #fff; font-size: 24px; font-weight: 700; text-anchor: middle; }
+.nodo { transform-box: fill-box; transform-origin: center; animation: latir 3s ease-in-out infinite; }
+.nodo-2 { animation-delay: 1s; }
+.nodo-3 { animation-delay: 2s; }
+.nodo circle { fill: #fff; }
+.nodo .icono { fill: none; stroke: #2e7d32; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.nodo text { fill: #1b5e20; font-size: 15px; font-weight: 700; text-anchor: middle; }
+
+/* Tarjeta del formulario */
 .tarjeta-login {
-  width: 100%;
-  max-width: 400px;
-  background: #ffffff;
-  border-radius: 12px;
-  border-top: 5px solid #2e7d32;
-  padding: 30px 28px 24px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  box-sizing: border-box;
+  width: 100%; max-width: 380px; padding: 32px; background: #fff;
+  border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
 }
-
-h1 {
-  margin: 0;
-  text-align: center;
-  color: #2e7d32;
-  font-size: 1.8rem;
+h2 { margin: 0 0 20px; color: #1b5e20; text-align: center; }
+form { display: flex; flex-direction: column; gap: 8px; }
+label { font-size: .9rem; color: #333; }
+input { padding: 11px 12px; border: 1px solid #bbb; border-radius: 8px; font-size: 1rem; }
+input:focus { outline: 2px solid #66bb6a; border-color: transparent; }
+button[type='submit'] {
+  margin-top: 12px; padding: 12px; border: 0; border-radius: 8px;
+  background: #2e7d32; color: #fff; font-size: 1rem; cursor: pointer;
 }
-
-.subtitulo {
-  margin: 4px 0 18px;
-  text-align: center;
-  color: #666666;
-  font-size: 0.9rem;
-}
-
-h2 {
-  margin: 0 0 8px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #e0e0e0;
-  text-align: center;
-  color: #333333;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-label {
-  display: block;
-  margin: 14px 0 6px;
-  font-size: 0.9rem;
-  color: #333333;
-}
-
-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #bdbdbd;
-  border-radius: 8px;
-  font-size: 1rem;
-  box-sizing: border-box;
-}
-
-input:focus {
-  outline: none;
-  border-color: #2e7d32;
-  box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
-}
-
-.ayuda {
-  margin: 12px 0 0;
-  color: #555555;
-  font-size: 0.9rem;
-}
+button[type='submit']:hover { background: #1b5e20; }
+button:disabled { opacity: .6; }
+.enlaces { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.enlace { padding: 0; border: 0; background: none; color: #2e7d32; text-decoration: underline; cursor: pointer; }
 
 /* Mensajes */
-.error,
-.aviso,
-.codigo-demo {
-  margin: 14px 0 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
+.aviso, .error, .codigo-demo { padding: 10px 12px; border-radius: 8px; font-size: .9rem; }
+.aviso { background: #e8f5e9; color: #1b5e20; }
+.error { background: #ffebee; color: #b71c1c; }
+.codigo-demo { background: #fff8e1; color: #6d4c00; }
+.ayuda { margin: 0 0 8px; font-size: .9rem; color: #555; }
 
-.error {
-  background: #ffebee;
-  color: #c62828;
-}
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes latir { 50% { transform: scale(1.08); } }
+@keyframes aparecer { from { opacity: 0; transform: translateY(12px); } }
 
-.aviso {
-  background: #e8f5e9;
-  color: #1b5e20;
+/* En pantallas angostas, una sola columna */
+@media (max-width: 800px) { .pantalla-acceso { grid-template-columns: 1fr; } }
+/* Tarjeta más grande y con acabado profesional */
+.tarjeta-login {
+  max-width: 480px; padding: 48px 44px; border-radius: 20px; border-top: 6px solid #2e7d32;
+  box-shadow: 0 20px 50px rgba(15, 61, 30, .16); animation: aparecer .6s ease both;
 }
-
-.codigo-demo {
-  background: #fff8e1;
-  color: #5d4037;
+.tarjeta-login h2 { margin-bottom: 32px; font-size: 2rem; }
+.tarjeta-login form { gap: 10px; }
+.tarjeta-login label { margin-top: 8px; font-size: 1rem; font-weight: 600; color: #2f3b32; }
+.tarjeta-login input {
+  padding: 15px 16px; border: 1px solid #cfd8d0; border-radius: 10px;
+  background: #f8faf8; font-size: 1.05rem; transition: border-color .2s, box-shadow .2s;
 }
-
-.codigo-demo strong {
-  font-size: 1.1rem;
-  letter-spacing: 2px;
+.tarjeta-login input:focus {
+  outline: none; border-color: #2e7d32; background: #fff; box-shadow: 0 0 0 4px rgba(46, 125, 50, .15);
 }
-
-/* Botón principal */
-button {
-  width: 100%;
-  margin-top: 22px;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  background: #2e7d32;
-  color: #ffffff;
-  font-size: 1rem;
-  cursor: pointer;
+.tarjeta-login button { font-family: inherit; }
+.tarjeta-login button[type='submit'] {
+  margin-top: 22px; padding: 16px; border-radius: 10px; font-size: 1.1rem; font-weight: 600;
+  background: linear-gradient(90deg, #1b5e20, #388e3c); transition: transform .2s, box-shadow .2s;
 }
-
-button:hover:not(:disabled) {
-  background: #1b5e20;
+.tarjeta-login button[type='submit']:hover:not(:disabled) {
+  transform: translateY(-2px); box-shadow: 0 8px 18px rgba(27, 94, 32, .35);
 }
-
-button:disabled {
-  background: #9e9e9e;
-  cursor: not-allowed;
+.tarjeta-login .enlaces { margin-top: 26px; padding-top: 20px; border-top: 1px solid #e3e9e4; }
+.tarjeta-login .enlace { font-size: .95rem; font-weight: 600; text-decoration: none; }
+.tarjeta-login .enlace:hover { text-decoration: underline; }
+/* Campo de contraseña con el botón del ojo dentro, a la derecha */
+.campo-clave { position: relative; display: flex; }
+.campo-clave input { width: 100%; padding-right: 54px; }
+.campo-clave .ojo {
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+  padding: 6px; border: 0; background: none; font-size: 1.2rem; cursor: pointer;
 }
-
-/* Enlaces de texto bajo el formulario */
-.enlaces {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-button.enlace {
-  width: auto;
-  margin: 0;
-  padding: 4px 0;
-  background: none;
-  color: #2e7d32;
-  font-size: 0.9rem;
-  text-decoration: underline;
-}
-
-button.enlace:hover:not(:disabled) {
-  background: none;
-  color: #1b5e20;
-}
+/* Oculta el ojo propio de Edge para que no salgan dos */
+.campo-clave input::-ms-reveal { display: none; }

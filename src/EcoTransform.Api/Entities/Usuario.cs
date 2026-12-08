@@ -28,4 +28,10 @@ public class Usuario
 
     /// <summary>Fecha y hora (UTC) en que se creó la cuenta.</summary>
     public DateTime FechaRegistro { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Intentos de inicio de sesión fallidos consecutivos.</summary>
+    public int IntentosFallidos { get; set; }
+
+    /// <summary>Fecha y hora (UTC) hasta la que la cuenta está bloqueada; null si no lo está.</summary>
+    public DateTime? BloqueadoHasta { get; set; }
 }

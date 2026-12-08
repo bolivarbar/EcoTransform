@@ -23,6 +23,7 @@ export interface Usuario {
   rol: string;
   activo: boolean;
   fechaRegistro: string;
+  bloqueado: boolean;
 }
 
 /** Datos para registrar un usuario (el rol se envía como número). */
@@ -32,6 +33,7 @@ export interface UsuarioNuevo {
   contrasena: string;
   rol: NumeroRol;
 }
+
 /** Datos para editar un usuario. La contraseña es opcional (si va vacía se conserva). */
 export interface UsuarioEdicion {
   nombre: string;
@@ -60,7 +62,7 @@ export class ServicioUsuarios {
   desactivar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
-  
+
   /** Edita nombre, correo, rol y, si se indica, la contraseña. */
   editar(id: number, datos: UsuarioEdicion): Observable<Usuario> {
     return this.http.put<Usuario>(`${this.url}/${id}`, datos);
@@ -69,5 +71,10 @@ export class ServicioUsuarios {
   /** Reactiva una cuenta desactivada. */
   reactivar(id: number): Observable<void> {
     return this.http.put<void>(`${this.url}/${id}/reactivar`, {});
+  }
+
+  /** Quita el bloqueo por intentos fallidos. */
+  desbloquear(id: number): Observable<void> {
+    return this.http.put<void>(`${this.url}/${id}/desbloquear`, {});
   }
 }

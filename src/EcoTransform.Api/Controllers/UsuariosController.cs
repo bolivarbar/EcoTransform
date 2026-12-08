@@ -38,7 +38,8 @@ public class UsuariosController : ControllerBase
         Correo = u.Correo,
         Rol = u.Rol.ToString(),
         Activo = u.Activo,
-        FechaRegistro = u.FechaRegistro
+        FechaRegistro = u.FechaRegistro,
+        Bloqueado = u.BloqueadoHasta > DateTime.UtcNow
     };
 
     /// <summary>
@@ -209,6 +210,27 @@ public class UsuariosController : ControllerBase
         }
 
         usuario.Activo = true;
+        await _contexto.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Quita el bloqueo por intentos fallidos de inicio de sesión.
+    /// </summary>
+    /// <param name="id">Identificador del usuario a desbloquear.</param>
+    [HttpPut("{id:int}/desbloquear")]
+    public async Task<IActionResult> Desbloquear(int id)
+    {
+        var usuario = await _contexto.Usuarios.FindAsync(id);
+
+        if (usuario is null)
+        {
+            return NotFound();
+        }
+
+        usuario.IntentosFallidos = 0;
+        usuario.BloqueadoHasta = null;
         await _contexto.SaveChangesAsync();
 
         return NoContent();

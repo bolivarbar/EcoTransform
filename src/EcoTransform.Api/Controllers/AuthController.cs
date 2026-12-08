@@ -33,6 +33,12 @@ public class AuthController : ControllerBase
     private const int MaximoIntentos = 5;
     private const int LongitudMinimaContrasena = 8;
 
+    // La cuenta se bloquea 15 minutos tras 3 contraseñas incorrectas seguidas.
+    private const int MaximoFallosLogin = 3;
+    private const int MinutosBloqueo = 15;
+    private const string MensajeBloqueo =
+        "Su cuenta está bloqueada. Intente más tarde o comuníquese con el administrador.";
+
     private readonly EcoTransformDbContext _contexto;
     private readonly TokenService _tokenService;
     private readonly IWebHostEnvironment _entorno;
@@ -57,7 +63,7 @@ public class AuthController : ControllerBase
     /// junto con los datos básicos del usuario y su rol.
     /// </summary>
     /// <param name="solicitud">Correo y contraseña del usuario.</param>
-    /// <returns>200 con el token; 401 si las credenciales no son válidas.</returns>
+    /// <returns>200 con el token; 401 si las credenciales no son válidas; 423 si está bloqueada.</returns>
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<ActionResult<LoginRespuestaDto>> Login(LoginSolicitudDto solicitud)
@@ -75,16 +81,44 @@ public class AuthController : ControllerBase
             return Unauthorized(new { mensaje = mensajeError });
         }
 
+        // Mientras dure el bloqueo no se revisa la contraseña.
+        if (usuario.BloqueadoHasta > DateTime.UtcNow)
+        {
+            return StatusCode(StatusCodes.Status423Locked, MensajeBloqueo);
+        }
+
         // Se compara la contraseña ingresada contra el hash guardado.
         var resultado = _hasher.VerifyHashedPassword(
             usuario, usuario.ContrasenaHash, solicitud.Contrasena);
 
         if (resultado == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { mensaje = mensajeError });
+            usuario.IntentosFallidos++;
+
+            if (usuario.IntentosFallidos >= MaximoFallosLogin)
+            {
+                // Se bloquea y el contador vuelve a cero para después del bloqueo.
+                usuario.BloqueadoHasta = DateTime.UtcNow.AddMinutes(MinutosBloqueo);
+                usuario.IntentosFallidos = 0;
+                await _contexto.SaveChangesAsync();
+                return StatusCode(StatusCodes.Status423Locked, MensajeBloqueo);
+            }
+
+            // Se informa cuántos intentos quedan antes del bloqueo.
+            var restantes = MaximoFallosLogin - usuario.IntentosFallidos;
+            await _contexto.SaveChangesAsync();
+            return Unauthorized(new
+            {
+                mensaje = $"{mensajeError} Le quedan {restantes} intento(s) antes del bloqueo."
+            });
         }
 
-        // Credenciales correctas: se genera el token y se arma la respuesta.
+        // Credenciales correctas: se limpian los fallos anteriores.
+        usuario.IntentosFallidos = 0;
+        usuario.BloqueadoHasta = null;
+        await _contexto.SaveChangesAsync();
+
+        // Se genera el token y se arma la respuesta.
         var (token, expira) = _tokenService.GenerarToken(usuario);
 
         return Ok(new LoginRespuestaDto
