@@ -13,117 +13,111 @@ import { Proveedor, ProveedorEditable, ServicioProveedores } from '../../core/se
   selector: 'app-proveedores',
   imports: [FormsModule],
   template: `
-    <section class="pantalla">
-      <div class="encabezado">
+    <section class="pagina">
+      <header class="encabezado">
         <h1>Proveedores</h1>
-        <button type="button" class="primario" (click)="nuevo()">Nuevo proveedor</button>
-      </div>
+        <button type="button" (click)="cargar()">↻ Actualizar</button>
+        <button type="button" class="primario" (click)="nuevo()">+ Nuevo proveedor</button>
+      </header>
 
-      <!-- Mensajes de resultado o de error -->
-      @if (mensaje()) {
-        <p class="aviso ok">{{ mensaje() }}</p>
-      }
-      @if (error()) {
-        <p class="aviso mal">{{ error() }}</p>
-      }
+      <div class="cuerpo">
+        <!-- Mensajes de resultado o de error -->
+        @if (mensaje()) {
+          <p class="aviso">{{ mensaje() }}</p>
+        }
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
 
-      <!-- Formulario de alta y edición -->
-      @if (mostrarFormulario()) {
-        <form class="formulario" #f="ngForm" (ngSubmit)="guardar(f.invalid)">
-          <h2>{{ editandoId() === null ? 'Nuevo proveedor' : 'Editar proveedor' }}</h2>
+        <!-- Formulario de alta y edición -->
+        @if (mostrarFormulario()) {
+          <form class="tarjeta" #f="ngForm" (ngSubmit)="guardar(f.invalid)">
+            <h2>{{ editandoId() === null ? 'Nuevo proveedor' : 'Editar proveedor' }}</h2>
 
-          <label>Nombre o razón social
-            <input name="nombre" [(ngModel)]="formulario.nombre" required maxlength="150" />
-          </label>
-          <label>Identificación (cédula o RUC)
-            <input name="identificacion" [(ngModel)]="formulario.identificacion" required maxlength="20" />
-          </label>
-          <label>Teléfono
-            <input name="telefono" [(ngModel)]="formulario.telefono" maxlength="20" />
-          </label>
-          <label>Correo
-            <input name="correo" type="email" email #correo="ngModel"
-              [(ngModel)]="formulario.correo" maxlength="150" />
-            @if (correo.invalid) {
-              <small class="error-campo">El correo no es válido.</small>
-            }
-          </label>
-          <label>Dirección
-            <input name="direccion" [(ngModel)]="formulario.direccion" maxlength="250" />
-          </label>
-          <label class="casilla">
-            <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" />
-            Activo
-          </label>
+            <label>Nombre o razón social
+              <input name="nombre" [(ngModel)]="formulario.nombre" required maxlength="150" />
+            </label>
+            <label>Identificación (cédula o RUC)
+              <input name="identificacion" [(ngModel)]="formulario.identificacion" required maxlength="20" />
+            </label>
+            <label>Teléfono
+              <input name="telefono" [(ngModel)]="formulario.telefono" maxlength="20" />
+            </label>
+            <label>Correo
+              <input name="correo" type="email" email #correo="ngModel"
+                [(ngModel)]="formulario.correo" maxlength="150" />
+              @if (correo.invalid) {
+                <small class="error-campo">El correo no es válido.</small>
+              }
+            </label>
+            <label>Dirección
+              <input name="direccion" [(ngModel)]="formulario.direccion" maxlength="250" />
+            </label>
+            <label class="casilla">
+              <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" />
+              Activo
+            </label>
 
-          <div class="botones">
-            <button type="submit" class="primario">Guardar</button>
-            <button type="button" (click)="cancelar()">Cancelar</button>
+            <div class="acciones">
+              <button type="submit" class="primario">Guardar</button>
+              <button type="button" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
+
+        <!-- Listado -->
+        @if (cargando()) {
+          <p>Cargando proveedores...</p>
+        } @else {
+          <div class="tarjeta">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Identificación</th>
+                  <th>Teléfono</th>
+                  <th>Correo</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of proveedores(); track p.id) {
+                  <tr [class.inactivo]="!p.activo">
+                    <td class="nombre">{{ p.nombre }}</td>
+                    <td>{{ p.identificacion }}</td>
+                    <td>{{ p.telefono }}</td>
+                    <td>{{ p.correo }}</td>
+                    <td>
+                      <span class="etiqueta" [class.activo]="p.activo">
+                        {{ p.activo ? '● Activo' : 'Inactivo' }}
+                      </span>
+                    </td>
+                    <td class="botones">
+                      <button type="button" (click)="editar(p)">Editar</button>
+                      @if (p.activo) {
+                        <button type="button" class="peligro" (click)="desactivar(p)">Desactivar</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6">No hay proveedores registrados.</td></tr>
+                }
+              </tbody>
+            </table>
+            <div class="pie">{{ proveedores().length }} proveedores</div>
           </div>
-        </form>
-      }
-
-      <!-- Listado -->
-      @if (cargando()) {
-        <p>Cargando proveedores...</p>
-      } @else {
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Identificación</th>
-              <th>Teléfono</th>
-              <th>Correo</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of proveedores(); track p.id) {
-              <tr [class.inactivo]="!p.activo">
-                <td>{{ p.nombre }}</td>
-                <td>{{ p.identificacion }}</td>
-                <td>{{ p.telefono }}</td>
-                <td>{{ p.correo }}</td>
-                <td>{{ p.activo ? 'Activo' : 'Inactivo' }}</td>
-                <td class="acciones">
-                  <button type="button" (click)="editar(p)">Editar</button>
-                  @if (p.activo) {
-                    <button type="button" class="peligro" (click)="desactivar(p)">Desactivar</button>
-                  }
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="6">No hay proveedores registrados.</td></tr>
-            }
-          </tbody>
-        </table>
-      }
+        }
+      </div>
     </section>
   `,
   styles: `
-    .pantalla { max-width: 1000px; margin: 0 auto; }
-    .encabezado { display: flex; justify-content: space-between; align-items: center; }
-    h1 { color: #2e7d32; }
-    .aviso { padding: 10px 14px; border-radius: 6px; }
-    .ok { background: #e8f5e9; color: #1b5e20; }
-    .mal { background: #ffebee; color: #b71c1c; }
-    .formulario { display: grid; gap: 12px; background: #fff; padding: 20px;
-      border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
-    .formulario label { display: grid; gap: 4px; font-size: 0.9rem; }
-    .formulario input:not([type='checkbox']) { padding: 8px; border: 1px solid #bbb; border-radius: 6px; }
-    .error-campo { color: #b71c1c; }
-    .casilla { display: flex !important; align-items: center; gap: 8px; }
-    .botones { display: flex; gap: 10px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e0e0e0; }
-    th { background: #f1f8e9; }
+    .nombre { font-weight: 700; }
+    .botones { white-space: nowrap; }
     tr.inactivo td { color: #888; }
-    .acciones { display: flex; gap: 8px; }
-    button { padding: 6px 12px; border: 1px solid #888; border-radius: 6px;
-      background: #fff; cursor: pointer; }
-    .primario { background: #2e7d32; border-color: #2e7d32; color: #fff; }
-    .peligro { border-color: #c62828; color: #c62828; }
+    .error-campo { color: #b71c1c; }
+    .casilla { flex-direction: row; align-items: center; }
+    .casilla input { width: auto; }
   `,
 })
 export class Proveedores implements OnInit {

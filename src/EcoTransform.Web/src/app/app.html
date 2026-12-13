@@ -1,26 +1,57 @@
 <!--
   Layout principal de la aplicación.
-  - Con sesión iniciada: muestra la barra de navegación (solo las opciones
-    permitidas para el rol), el nombre del usuario y el botón de cerrar sesión.
+  - Con sesión iniciada: muestra el menú lateral izquierdo, con submenús según
+    el rol, el nombre del usuario y el botón de cerrar sesión.
   - Sin sesión (pantalla de login): solo se muestra el contenido de la ruta.
 -->
 @if (auth.autenticado()) {
-<header class="barra">
-  <span class="marca">EcoTransform</span>
+<div class="estructura">
+  <aside class="lateral">
+    <span class="marca">
+      <!-- Logotipo fijo: anillo de tres colores con hoja y nombre -->
+      <svg viewBox="0 0 210 48" width="100%" style="display: block" role="img"
+           aria-label="EcoTransform, economía circular">
+        <svg x="0" y="1" width="46" height="46" viewBox="13 13 124 124">
+          <g fill="none" stroke-width="14" stroke-linecap="round">
+            <circle cx="75" cy="75" r="55" stroke="#aed581" stroke-dasharray="85 260.6" />
+            <circle cx="75" cy="75" r="55" stroke="#ffffff" stroke-dasharray="85 260.6" transform="rotate(120 75 75)" />
+            <circle cx="75" cy="75" r="55" stroke="#66bb6a" stroke-dasharray="85 260.6" transform="rotate(240 75 75)" />
+          </g>
+          <path fill="#ffffff" d="M75 43 C97 57 99 91 75 105 C51 91 53 57 75 43 Z" />
+          <path fill="none" stroke="#2e7d32" stroke-width="3.5" stroke-linecap="round"
+                d="M75 58 V112 M75 75 L64 66 M75 89 L87 78" />
+        </svg>
 
-  <nav class="menu">
-    @for (opcion of menu(); track opcion.ruta) {
-    <a [routerLink]="opcion.ruta" routerLinkActive="activo">{{ opcion.texto }}</a>
-    }
-  </nav>
+        <text x="54" y="25" font-size="21" fill="#ffffff">
+          <tspan font-weight="300">Eco</tspan><tspan font-weight="700">Transform</tspan>
+        </text>
+        <text x="55" y="40" font-size="8.5" font-weight="400" letter-spacing="1.5" fill="#c8e6c9">ECONOMÍA CIRCULAR</text>
+      </svg>
+    </span>
 
-  <div class="usuario">
-    <span>{{ auth.sesion()?.nombre }} ({{ auth.sesion()?.rol }})</span>
-    <button type="button" (click)="salir()">Cerrar sesión</button>
-  </div>
-</header>
+    <nav class="menu">
+      <a routerLink="/inicio" routerLinkActive="activo">Inicio</a>
+
+      @for (seccion of secciones(); track seccion.titulo) {
+      <details class="seccion" open>
+        <summary>{{ seccion.titulo }}</summary>
+        @for (opcion of seccion.opciones; track opcion.ruta) {
+        <a class="subopcion" [routerLink]="opcion.ruta" routerLinkActive="activo">{{ opcion.texto }}</a>
+        }
+      </details>
+      }
+    </nav>
+
+    <div class="usuario">
+      <span>{{ auth.sesion()?.nombre }} ({{ auth.sesion()?.rol }})</span>
+      <button type="button" (click)="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <main class="contenido">
+    <router-outlet />
+  </main>
+</div>
+} @else {
+<router-outlet />
 }
-
-<main class="contenido">
-  <router-outlet />
-</main>

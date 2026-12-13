@@ -5,7 +5,7 @@ import { RolUsuario } from './core/modelos';
 
 /** Opción del menú de navegación con los roles que pueden verla. */
 interface OpcionMenu {
-  /** Texto que se muestra en la barra. */
+  /** Texto que se muestra en el menú. */
   texto: string;
   /** Ruta a la que navega. */
   ruta: string;
@@ -13,8 +13,16 @@ interface OpcionMenu {
   roles: RolUsuario[];
 }
 
+/** Grupo de opciones que se muestra como submenú. */
+interface SeccionMenu {
+  /** Título del submenú. */
+  titulo: string;
+  /** Opciones que contiene. */
+  opciones: OpcionMenu[];
+}
+
 /**
- * Componente raíz: muestra la barra de navegación (solo con sesión iniciada),
+ * Componente raíz: muestra el menú lateral (solo con sesión iniciada),
  * filtra las opciones según el rol del usuario y aloja las pantallas
  * mediante <router-outlet>.
  */
@@ -29,25 +37,40 @@ export class App {
   protected readonly auth = inject(ServicioAuth);
   private readonly router = inject(Router);
 
-  /** Todas las opciones del menú; los roles replican los permisos de la API. */
-  private readonly opciones: OpcionMenu[] = [
-    { texto: 'Inicio', ruta: '/inicio', roles: [] },
-    { texto: 'Proveedores', ruta: '/proveedores', roles: ['ADM', 'REC'] },
-    { texto: 'Tipos de material', ruta: '/tipos-material', roles: [] },
-    { texto: 'Lotes', ruta: '/lotes', roles: ['ADM', 'REC', 'ING', 'GES'] },
-    { texto: 'Productos', ruta: '/productos', roles: [] },
-    { texto: 'Usuarios', ruta: '/usuarios', roles: ['ADM'] },
+  /** Menú completo por secciones; los roles replican los permisos de la API. */
+  private readonly todas: SeccionMenu[] = [
+    {
+      titulo: 'Abastecimiento',
+      opciones: [
+        { texto: 'Proveedores', ruta: '/proveedores', roles: ['ADM', 'REC'] },
+        { texto: 'Tipos de material', ruta: '/tipos-material', roles: [] },
+        { texto: 'Lotes', ruta: '/lotes', roles: ['ADM', 'REC', 'ING', 'GES'] },
+      ],
+    },
+    {
+      titulo: 'Producción',
+      opciones: [{ texto: 'Productos', ruta: '/productos', roles: [] }],
+    },
+    {
+      titulo: 'Administración',
+      opciones: [{ texto: 'Usuarios', ruta: '/usuarios', roles: ['ADM'] }],
+    },
   ];
 
-  /** Opciones visibles para el usuario actual (se recalcula al cambiar la sesión). */
-  protected readonly menu = computed(() => {
+  /** Secciones visibles para el usuario actual (se recalcula al cambiar la sesión). */
+  protected readonly secciones = computed(() => {
     const sesion = this.auth.sesion();
     if (!sesion) {
       return [];
     }
-    return this.opciones.filter(
-      o => o.roles.length === 0 || o.roles.includes(sesion.rol)
-    );
+    return this.todas
+      .map(seccion => ({
+        titulo: seccion.titulo,
+        opciones: seccion.opciones.filter(
+          o => o.roles.length === 0 || o.roles.includes(sesion.rol)
+        ),
+      }))
+      .filter(seccion => seccion.opciones.length > 0);
   });
 
   /** Cierra la sesión y vuelve a la pantalla de login. */

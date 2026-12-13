@@ -9,25 +9,25 @@ import { RolUsuario } from '../../core/modelos';
 @Component({
   selector: 'app-inicio',
   template: `
-    <section class="inicio">
-      <h1>Bienvenido, {{ auth.sesion()?.nombre }}</h1>
-      <p class="rol">Rol: <strong>{{ nombreRol() }}</strong></p>
-      <p>{{ descripcionRol() }}</p>
-      <p class="ayuda">Usa el menú superior para acceder a los módulos disponibles para tu rol.</p>
+    <section class="pagina">
+      <header class="encabezado">
+        <h1>Inicio</h1>
+      </header>
+
+      <div class="cuerpo">
+        <div class="tarjeta bienvenida">
+          <h2>Bienvenido, {{ auth.sesion()?.nombre }}</h2>
+          <p><span class="etiqueta activo">{{ nombreRol() }}</span></p>
+          <p>{{ descripcionRol() }}</p>
+          <p class="ayuda">Usa el menú de la izquierda para acceder a los módulos disponibles para tu rol.</p>
+        </div>
+      </div>
     </section>
   `,
   styles: `
-    .inicio {
-      max-width: 640px;
-      margin: 40px auto;
-      padding: 28px;
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-    }
-    h1 { color: #2e7d32; margin-top: 0; }
-    .rol { font-size: 1.05rem; }
-    .ayuda { color: #666; margin-top: 24px; }
+    .bienvenida { padding: 32px; }
+    h2 { margin-top: 0; font-size: 1.8rem; }
+    .ayuda { margin-bottom: 0; color: #56665b; }
   `,
 })
 export class Inicio {

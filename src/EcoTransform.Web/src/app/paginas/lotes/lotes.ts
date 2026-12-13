@@ -25,11 +25,17 @@ interface FormularioLote {
   selector: 'app-lotes',
   imports: [FormsModule, DatePipe],
   template: `
-    <section>
-      <h2>Lotes</h2>
+    <section class="pagina">
+      <header class="encabezado">
+        <h1>Lotes</h1>
+        <button type="button" (click)="cargar()">↻ Actualizar</button>
+        @if (puedeRegistrar) {
+          <button type="button" class="primario" (click)="nuevo()">+ Registrar lote</button>
+        }
+      </header>
 
-      <div class="barra">
-        <label>Estado:
+      <div class="cuerpo">
+        <label class="filtro">Filtrar por estado
           <select [ngModel]="filtroEstado" (ngModelChange)="cambiarFiltro($event)">
             <option [ngValue]="0">Todos</option>
             @for (e of estados; track e) {
@@ -38,123 +44,121 @@ interface FormularioLote {
           </select>
         </label>
 
-        @if (puedeRegistrar) {
-          <button type="button" (click)="nuevo()">Registrar lote</button>
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
         }
+        @if (aviso()) {
+          <p class="aviso">{{ aviso() }}</p>
+        }
+
+        @if (mostrarFormulario()) {
+          <form class="tarjeta" (ngSubmit)="guardar()">
+            <h2>{{ idEditando() === null ? 'Registrar lote' : 'Editar lote' }}</h2>
+
+            <label>Proveedor
+              <select name="proveedor" [(ngModel)]="formulario.proveedorId">
+                <option [ngValue]="0">Seleccione...</option>
+                @for (p of proveedores(); track p.id) {
+                  <option [ngValue]="p.id">{{ p.nombre }}</option>
+                }
+              </select>
+            </label>
+            <label>Tipo de material
+              <select name="tipo" [(ngModel)]="formulario.tipoMaterialId">
+                <option [ngValue]="0">Seleccione...</option>
+                @for (t of tipos(); track t.id) {
+                  <option [ngValue]="t.id">{{ t.nombre }}</option>
+                }
+              </select>
+            </label>
+            <label>Peso (kg)
+              <input name="peso" type="number" step="0.01" [(ngModel)]="formulario.pesoKg" />
+            </label>
+            <label>Pureza medida (%)
+              <input name="pureza" type="number" step="0.01" [(ngModel)]="formulario.purezaMedida" />
+            </label>
+            <label>Contaminación medida (%)
+              <input name="contaminacion" type="number" step="0.01"
+                     [(ngModel)]="formulario.contaminacionMedida" />
+            </label>
+            <label>Observaciones
+              <input name="observaciones" [(ngModel)]="formulario.observaciones" />
+            </label>
+
+            <div class="acciones">
+              <button type="submit" class="primario">Guardar</button>
+              <button type="button" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
+
+        <div class="tarjeta">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Fecha</th>
+                <th>Proveedor</th>
+                <th>Material</th>
+                <th>Peso (kg)</th>
+                <th>Pureza %</th>
+                <th>Contam. %</th>
+                <th>Estado</th>
+                <th>Observaciones</th>
+                @if (puedeRegistrar) {
+                  <th>Acciones</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lotes(); track l.id) {
+                <tr [class.inactivo]="!l.activo">
+                  <td class="nombre">{{ l.codigo }}</td>
+                  <td>{{ fechaUtc(l.fechaRecepcion) | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ l.proveedor?.nombre }}</td>
+                  <td>{{ l.tipoMaterial?.nombre }}</td>
+                  <td>{{ l.pesoKg }}</td>
+                  <td>{{ l.purezaMedida }}</td>
+                  <td>{{ l.contaminacionMedida }}</td>
+                  <td>
+                    <span class="etiqueta" [class.activo]="l.estado === 2" [class.alerta]="l.estado === 3">
+                      {{ nombresEstado[l.estado] }}{{ l.activo ? '' : ' (inactivo)' }}
+                    </span>
+                  </td>
+                  <td>{{ l.observaciones }}</td>
+                  @if (puedeRegistrar) {
+                    <td class="botones">
+                      <!-- Solo se editan y clasifican los lotes activos que siguen en estado Recibido. -->
+                      @if (l.activo && l.estado === 1) {
+                        <button type="button" (click)="editar(l)">Editar</button>
+                        <button type="button" (click)="clasificar(l)">Clasificar</button>
+                      }
+                      @if (l.activo) {
+                        <button type="button" class="peligro" (click)="desactivar(l)">Desactivar</button>
+                      } @else {
+                        <button type="button" (click)="reactivar(l)">Reactivar</button>
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="10">No hay lotes para mostrar.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="pie">{{ lotes().length }} lotes</div>
+        </div>
       </div>
-
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
-      @if (aviso()) {
-        <p class="aviso">{{ aviso() }}</p>
-      }
-
-      @if (mostrarFormulario()) {
-        <form (ngSubmit)="guardar()">
-          <h3>{{ idEditando() === null ? 'Registrar lote' : 'Editar lote' }}</h3>
-
-          <label>Proveedor
-            <select name="proveedor" [(ngModel)]="formulario.proveedorId">
-              <option [ngValue]="0">Seleccione...</option>
-              @for (p of proveedores(); track p.id) {
-                <option [ngValue]="p.id">{{ p.nombre }}</option>
-              }
-            </select>
-          </label>
-          <label>Tipo de material
-            <select name="tipo" [(ngModel)]="formulario.tipoMaterialId">
-              <option [ngValue]="0">Seleccione...</option>
-              @for (t of tipos(); track t.id) {
-                <option [ngValue]="t.id">{{ t.nombre }}</option>
-              }
-            </select>
-          </label>
-          <label>Peso (kg)
-            <input name="peso" type="number" step="0.01" [(ngModel)]="formulario.pesoKg" />
-          </label>
-          <label>Pureza medida (%)
-            <input name="pureza" type="number" step="0.01" [(ngModel)]="formulario.purezaMedida" />
-          </label>
-          <label>Contaminación medida (%)
-            <input name="contaminacion" type="number" step="0.01"
-                   [(ngModel)]="formulario.contaminacionMedida" />
-          </label>
-          <label>Observaciones
-            <input name="observaciones" [(ngModel)]="formulario.observaciones" />
-          </label>
-
-          <div>
-            <button type="submit">Guardar</button>
-            <button type="button" (click)="cancelar()">Cancelar</button>
-          </div>
-        </form>
-      }
-
-      <table>
-        <thead>
-          <tr>
-            <th>Código</th>
-            <th>Fecha</th>
-            <th>Proveedor</th>
-            <th>Material</th>
-            <th>Peso (kg)</th>
-            <th>Pureza %</th>
-            <th>Contam. %</th>
-            <th>Estado</th>
-            <th>Observaciones</th>
-            @if (puedeRegistrar) {
-              <th>Acciones</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (l of lotes(); track l.id) {
-            <tr [class.inactivo]="!l.activo">
-              <td>{{ l.codigo }}</td>
-              <td>{{ fechaUtc(l.fechaRecepcion) | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ l.proveedor?.nombre }}</td>
-              <td>{{ l.tipoMaterial?.nombre }}</td>
-              <td>{{ l.pesoKg }}</td>
-              <td>{{ l.purezaMedida }}</td>
-              <td>{{ l.contaminacionMedida }}</td>
-              <td>{{ nombresEstado[l.estado] }}{{ l.activo ? '' : ' (inactivo)' }}</td>
-              <td>{{ l.observaciones }}</td>
-              @if (puedeRegistrar) {
-                <td>
-                  <!-- Solo se editan y clasifican los lotes activos que siguen en estado Recibido. -->
-                  @if (l.activo && l.estado === 1) {
-                    <button type="button" (click)="editar(l)">Editar</button>
-                    <button type="button" (click)="clasificar(l)">Clasificar</button>
-                  }
-                  @if (l.activo) {
-                    <button type="button" (click)="desactivar(l)">Desactivar</button>
-                  } @else {
-                    <button type="button" (click)="reactivar(l)">Reactivar</button>
-                  }
-                </td>
-              }
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="10">No hay lotes para mostrar.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
     </section>
   `,
   styles: `
-    section { padding: 1.5rem; }
-    .barra { display: flex; gap: 1rem; margin-bottom: 1rem; }
-    form { display: grid; gap: 0.5rem; max-width: 24rem; margin-bottom: 1.5rem; }
-    form input, form select { display: block; width: 100%; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
-    tr.inactivo td { color: #888; background: #f5f5f5; }
-    button { margin-right: 0.4rem; cursor: pointer; }
-    .error { color: #b00020; }
-    .aviso { color: #2e7d32; }
+    .tarjeta th, .tarjeta td { padding: 11px 10px; }
+    .nombre { font-weight: 700; white-space: nowrap; }
+    .botones { white-space: nowrap; }
+    tr.inactivo td { color: #888; }
+    .filtro { max-width: 260px; margin-bottom: 16px; }
   `,
 })
 export class Lotes {

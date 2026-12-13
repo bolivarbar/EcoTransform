@@ -1,1 +1,244 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globales: base visual de EcoTransform, igual a la del login. */
+
+:root {
+  --verde-oscuro: #1b5e20;
+  --verde: #2e7d32;
+  --fondo: #f1f7f1;
+  --borde: #d5e3d5;
+  --texto: #263238;
+}
+
+/* Todo el proyecto usa esquinas rectas; la única excepción es el modelo .pagina (abajo). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+/* Los controles usan la misma letra que la página. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--verde-oscuro);
+}
+
+/* Tablas de los módulos. */
+table {
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+th {
+  color: var(--verde-oscuro);
+  background: #e8f5e9;
+}
+
+th,
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--borde);
+}
+
+/* ===== Modelo de pantalla para todas las secciones ===== */
+
+/* El logotipo y el encabezado de cada pantalla tienen la misma altura. */
+.lateral .marca {
+  display: flex !important;
+  align-items: center;
+  height: 76px;
+  padding: 0 16px !important;
+}
+
+main.contenido:has(.pagina) {
+  padding: 0 !important;
+}
+
+.pagina .encabezado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  padding: 0 40px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--borde);
+  box-shadow: 0 2px 8px rgba(15, 61, 30, 0.05);
+}
+
+.pagina .encabezado h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.pagina .cuerpo {
+  padding: 28px 40px;
+}
+
+/* Tarjeta que contiene la tabla o el formulario. */
+.pagina .tarjeta {
+  margin-bottom: 24px;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px rgba(15, 61, 30, 0.07);
+}
+
+.pagina .tarjeta table {
+  width: 100%;
+}
+
+.pagina .tarjeta th {
+  padding: 14px 20px;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 0.75rem;
+  color: #5b7062;
+  background: #eaf4eb;
+  border: 0;
+}
+
+.pagina .tarjeta td {
+  padding: 11px 20px;
+  border: 0;
+  border-top: 1px solid #edf2ed;
+}
+
+.pagina .tarjeta tbody tr:hover {
+  background: #f8fbf8;
+}
+
+.pagina .pie {
+  padding: 12px 20px;
+  border-top: 1px solid #edf2ed;
+  font-size: 0.85rem;
+  color: #56665b;
+}
+
+/* Botones: borde verde; "primario" es la acción principal y "peligro" desactiva. */
+.pagina button {
+  margin-right: 8px;
+  padding: 8px 16px;
+  border: 1px solid #c5d8c7;
+  border-radius: 8px !important;
+  background: #ffffff;
+  color: var(--verde);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pagina button:hover {
+  background: #eef6ee;
+}
+
+.pagina button.primario {
+  border-color: var(--verde);
+  background: var(--verde);
+  color: #ffffff;
+}
+
+.pagina button.primario:hover {
+  background: var(--verde-oscuro);
+}
+
+.pagina button.peligro {
+  border-color: #f0c4c4;
+  color: #b3261e;
+}
+
+.pagina button.peligro:hover {
+  background: #fdeeee;
+}
+
+.pagina .encabezado button {
+  margin-right: 0;
+}
+
+/* Etiquetas de rol y estado. */
+.pagina .etiqueta {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 20px !important;
+  background: #eef1ee;
+  color: #45554a;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pagina .etiqueta.activo {
+  background: #e3f3e4;
+  color: var(--verde);
+}
+
+.pagina .etiqueta.alerta {
+  background: #ffebee;
+  color: #b3261e;
+}
+
+/* Formularios. */
+.pagina form.tarjeta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 24px;
+}
+
+.pagina form h2,
+.pagina form .acciones {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.pagina label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pagina input,
+.pagina select,
+.pagina textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cfd8d0;
+  border-radius: 8px !important;
+  background: #f8faf8;
+  font-size: 1rem;
+}
+
+/* Mensajes. */
+.pagina .error,
+.pagina .aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px !important;
+}
+
+.pagina .error {
+  background: #ffebee;
+  color: #b71c1c;
+}
+
+.pagina .aviso {
+  background: #e8f5e9;
+  color: var(--verde-oscuro);
+}

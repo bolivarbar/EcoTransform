@@ -24,106 +24,105 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
   selector: 'app-usuarios',
   imports: [FormsModule, DatePipe],
   template: `
-    <section>
-      <h2>Usuarios</h2>
+    <section class="pagina">
+      <header class="encabezado">
+        <h1>Usuarios</h1>
+        <button type="button" (click)="cargar()">↻ Actualizar</button>
+        <button type="button" class="primario" (click)="nuevo()">+ Nuevo usuario</button>
+      </header>
 
-      <div class="barra">
-        <button type="button" (click)="nuevo()">Nuevo</button>
-        <button type="button" (click)="cargar()">Actualizar</button>
-      </div>
+      <div class="cuerpo">
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+        @if (aviso()) {
+          <p class="aviso">{{ aviso() }}</p>
+        }
 
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
-      @if (aviso()) {
-        <p class="aviso">{{ aviso() }}</p>
-      }
+        @if (mostrarFormulario()) {
+          <form class="tarjeta" (ngSubmit)="guardar()" autocomplete="off">
+            <h2>{{ idEditando() === null ? 'Nuevo usuario' : 'Editar usuario' }}</h2>
 
-      @if (mostrarFormulario()) {
-        <form (ngSubmit)="guardar()" autocomplete="off">
-          <h3>{{ idEditando() === null ? 'Nuevo usuario' : 'Editar usuario' }}</h3>
+            <label>Nombre
+              <input name="nombre" [(ngModel)]="formulario.nombre" />
+            </label>
+            <label>Correo
+              <input name="correo" type="email" [(ngModel)]="formulario.correo" />
+            </label>
+            <label>
+              {{ idEditando() === null
+                ? 'Contraseña (mínimo 8 caracteres)'
+                : 'Nueva contraseña (déjala vacía para conservar la actual)' }}
+              <input name="contrasena" type="password" autocomplete="new-password"
+                     [(ngModel)]="formulario.contrasena" />
+            </label>
+            <label>Rol
+              <select name="rol" [(ngModel)]="formulario.rol">
+                @for (r of roles; track r) {
+                  <option [ngValue]="r">{{ nombresRol[r] }}</option>
+                }
+              </select>
+            </label>
 
-          <label>Nombre
-            <input name="nombre" [(ngModel)]="formulario.nombre" />
-          </label>
-          <label>Correo
-            <input name="correo" type="email" [(ngModel)]="formulario.correo" />
-          </label>
-          <label>
-            {{ idEditando() === null
-              ? 'Contraseña (mínimo 8 caracteres)'
-              : 'Nueva contraseña (déjala vacía para conservar la actual)' }}
-            <input name="contrasena" type="password" autocomplete="new-password"
-                   [(ngModel)]="formulario.contrasena" />
-          </label>
-          <label>Rol
-            <select name="rol" [(ngModel)]="formulario.rol">
-              @for (r of roles; track r) {
-                <option [ngValue]="r">{{ nombresRol[r] }}</option>
+            <div class="acciones">
+              <button type="submit" class="primario">Guardar</button>
+              <button type="button" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
+
+        <div class="tarjeta">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Registrado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of usuarios(); track u.id) {
+                <tr>
+                  <td class="nombre">{{ u.nombre }}</td>
+                  <td>{{ u.correo }}</td>
+                  <td><span class="etiqueta">{{ u.rol }}</span></td>
+                  <td>
+                    <span class="etiqueta" [class.activo]="u.activo && !u.bloqueado"
+                          [class.alerta]="u.bloqueado">
+                      {{ u.bloqueado ? 'Bloqueado' : u.activo ? '● Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td>{{ fechaUtc(u.fechaRegistro) | date: 'dd/MM/yyyy' }}</td>
+                  <td class="botones">
+                    <button type="button" (click)="editar(u)">Editar</button>
+                    @if (u.activo) {
+                      <button type="button" class="peligro" (click)="desactivar(u)">Desactivar</button>
+                    } @else {
+                      <button type="button" (click)="reactivar(u)">Reactivar</button>
+                    }
+                    @if (u.bloqueado) {
+                      <button type="button" (click)="desbloquear(u)">Desbloquear</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6">No hay usuarios para mostrar.</td>
+                </tr>
               }
-            </select>
-          </label>
-
-          <div>
-            <button type="submit">Guardar</button>
-            <button type="button" (click)="cancelar()">Cancelar</button>
-          </div>
-        </form>
-      }
-
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Rol</th>
-            <th>Estado</th>
-            <th>Registrado</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (u of usuarios(); track u.id) {
-            <tr>
-              <td>{{ u.nombre }}</td>
-              <td>{{ u.correo }}</td>
-              <td>{{ u.rol }}</td>
-              <td [class.bloqueado]="u.bloqueado">
-                {{ u.bloqueado ? 'Bloqueado' : u.activo ? 'Activo' : 'Inactivo' }}
-              </td>
-              <td>{{ fechaUtc(u.fechaRegistro) | date: 'dd/MM/yyyy' }}</td>
-              <td>
-                <button type="button" (click)="editar(u)">Editar</button>
-                @if (u.activo) {
-                  <button type="button" (click)="desactivar(u)">Desactivar</button>
-                } @else {
-                  <button type="button" (click)="reactivar(u)">Reactivar</button>
-                }
-                @if (u.bloqueado) {
-                  <button type="button" (click)="desbloquear(u)">Desbloquear</button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6">No hay usuarios para mostrar.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+          <div class="pie">{{ usuarios().length }} usuarios</div>
+        </div>
+      </div>
     </section>
   `,
   styles: `
-    section { padding: 1.5rem; }
-    .barra { margin-bottom: 1rem; }
-    form { display: grid; gap: 0.5rem; max-width: 24rem; margin-bottom: 1.5rem; }
-    form input, form select { display: block; width: 100%; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
-    button { margin-right: 0.4rem; cursor: pointer; }
-    .error { color: #b00020; }
-    .aviso { color: #2e7d32; }
-    .bloqueado { color: #b00020; font-weight: 700; }
+    .nombre { font-weight: 700; }
+    .botones { white-space: nowrap; }
   `,
 })
 export class Usuarios {

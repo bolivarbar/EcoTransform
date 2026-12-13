@@ -21,17 +21,18 @@ import {
   selector: 'app-tipos-material',
   imports: [FormsModule],
   template: `
-    <section class="pantalla">
-      <div class="encabezado">
+    <section class="pagina">
+      <header class="encabezado">
         <h1>Tipos de material</h1>
+        <button type="button" (click)="cargar()">↻ Actualizar</button>
         @if (puedeEditar) {
-          <button type="button" class="primario" (click)="nuevo()">Nuevo tipo de material</button>
+          <button type="button" class="primario" (click)="nuevo()">+ Nuevo tipo de material</button>
         }
-      </div>
+      </header>
 
-      <!-- Filtro por ruta de transformación -->
-      <div class="filtro">
-        <label>Filtrar por ruta
+      <div class="cuerpo">
+        <!-- Filtro por ruta de transformación -->
+        <label class="filtro">Filtrar por ruta
           <select [ngModel]="filtroRuta()" (ngModelChange)="cambiarFiltro($event)">
             <option [ngValue]="null">Todas</option>
             <option [ngValue]="1">Plástico</option>
@@ -39,121 +40,110 @@ import {
             <option [ngValue]="3">Orgánico</option>
           </select>
         </label>
-      </div>
 
-      <!-- Mensajes de resultado o de error -->
-      @if (mensaje()) {
-        <p class="aviso ok">{{ mensaje() }}</p>
-      }
-      @if (error()) {
-        <p class="aviso mal">{{ error() }}</p>
-      }
+        <!-- Mensajes de resultado o de error -->
+        @if (mensaje()) {
+          <p class="aviso">{{ mensaje() }}</p>
+        }
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
 
-      <!-- Formulario de alta y edición (solo roles con permiso) -->
-      @if (mostrarFormulario()) {
-        <form class="formulario" (ngSubmit)="guardar()">
-          <h2>{{ editandoId() === null ? 'Nuevo tipo de material' : 'Editar tipo de material' }}</h2>
+        <!-- Formulario de alta y edición (solo roles con permiso) -->
+        @if (mostrarFormulario()) {
+          <form class="tarjeta" (ngSubmit)="guardar()">
+            <h2>{{ editandoId() === null ? 'Nuevo tipo de material' : 'Editar tipo de material' }}</h2>
 
-          <label>Nombre
-            <input name="nombre" [(ngModel)]="formulario.nombre" required />
-          </label>
-          <label>Ruta de transformación
-            <select name="ruta" [(ngModel)]="formulario.ruta">
-              <option [ngValue]="1">Plástico</option>
-              <option [ngValue]="2">Caucho</option>
-              <option [ngValue]="3">Orgánico</option>
-            </select>
-          </label>
-          <label>Descripción
-            <input name="descripcion" [(ngModel)]="formulario.descripcion" />
-          </label>
-          <label>Pureza mínima (%)
-            <input name="purezaMinima" type="number" min="0" max="100" step="0.01"
-              [(ngModel)]="formulario.purezaMinima" required />
-          </label>
-          <label>Contaminación máxima (%)
-            <input name="contaminacionMaxima" type="number" min="0" max="100" step="0.01"
-              [(ngModel)]="formulario.contaminacionMaxima" required />
-          </label>
-          <label class="casilla">
-            <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" />
-            Activo
-          </label>
+            <label>Nombre
+              <input name="nombre" [(ngModel)]="formulario.nombre" required />
+            </label>
+            <label>Ruta de transformación
+              <select name="ruta" [(ngModel)]="formulario.ruta">
+                <option [ngValue]="1">Plástico</option>
+                <option [ngValue]="2">Caucho</option>
+                <option [ngValue]="3">Orgánico</option>
+              </select>
+            </label>
+            <label>Descripción
+              <input name="descripcion" [(ngModel)]="formulario.descripcion" />
+            </label>
+            <label>Pureza mínima (%)
+              <input name="purezaMinima" type="number" min="0" max="100" step="0.01"
+                [(ngModel)]="formulario.purezaMinima" required />
+            </label>
+            <label>Contaminación máxima (%)
+              <input name="contaminacionMaxima" type="number" min="0" max="100" step="0.01"
+                [(ngModel)]="formulario.contaminacionMaxima" required />
+            </label>
+            <label class="casilla">
+              <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" />
+              Activo
+            </label>
 
-          <div class="botones">
-            <button type="submit" class="primario">Guardar</button>
-            <button type="button" (click)="cancelar()">Cancelar</button>
-          </div>
-        </form>
-      }
+            <div class="acciones">
+              <button type="submit" class="primario">Guardar</button>
+              <button type="button" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
 
-      <!-- Listado -->
-      @if (cargando()) {
-        <p>Cargando tipos de material...</p>
-      } @else {
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Ruta</th>
-              <th>Pureza mínima</th>
-              <th>Contaminación máx.</th>
-              <th>Estado</th>
-              @if (puedeEditar) {
-                <th>Acciones</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of tipos(); track t.id) {
-              <tr [class.inactivo]="!t.activo">
-                <td>{{ t.nombre }}</td>
-                <td>{{ nombreRuta(t.ruta) }}</td>
-                <td>{{ t.purezaMinima }} %</td>
-                <td>{{ t.contaminacionMaxima }} %</td>
-                <td>{{ t.activo ? 'Activo' : 'Inactivo' }}</td>
-                @if (puedeEditar) {
-                  <td class="acciones">
-                    <button type="button" (click)="editar(t)">Editar</button>
-                    @if (t.activo) {
-                      <button type="button" class="peligro" (click)="desactivar(t)">Desactivar</button>
+        <!-- Listado -->
+        @if (cargando()) {
+          <p>Cargando tipos de material...</p>
+        } @else {
+          <div class="tarjeta">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Ruta</th>
+                  <th>Pureza mínima</th>
+                  <th>Contaminación máx.</th>
+                  <th>Estado</th>
+                  @if (puedeEditar) {
+                    <th>Acciones</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of tipos(); track t.id) {
+                  <tr [class.inactivo]="!t.activo">
+                    <td class="nombre">{{ t.nombre }}</td>
+                    <td><span class="etiqueta">{{ nombreRuta(t.ruta) }}</span></td>
+                    <td>{{ t.purezaMinima }} %</td>
+                    <td>{{ t.contaminacionMaxima }} %</td>
+                    <td>
+                      <span class="etiqueta" [class.activo]="t.activo">
+                        {{ t.activo ? '● Activo' : 'Inactivo' }}
+                      </span>
+                    </td>
+                    @if (puedeEditar) {
+                      <td class="botones">
+                        <button type="button" (click)="editar(t)">Editar</button>
+                        @if (t.activo) {
+                          <button type="button" class="peligro" (click)="desactivar(t)">Desactivar</button>
+                        }
+                      </td>
                     }
-                  </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6">No hay tipos de material para mostrar.</td></tr>
                 }
-              </tr>
-            } @empty {
-              <tr><td colspan="6">No hay tipos de material para mostrar.</td></tr>
-            }
-          </tbody>
-        </table>
-      }
+              </tbody>
+            </table>
+            <div class="pie">{{ tipos().length }} tipos de material</div>
+          </div>
+        }
+      </div>
     </section>
   `,
   styles: `
-    .pantalla { max-width: 1000px; margin: 0 auto; }
-    .encabezado { display: flex; justify-content: space-between; align-items: center; }
-    h1 { color: #2e7d32; }
-    .filtro { margin-bottom: 14px; }
-    .filtro select { margin-left: 8px; padding: 6px; border-radius: 6px; }
-    .aviso { padding: 10px 14px; border-radius: 6px; }
-    .ok { background: #e8f5e9; color: #1b5e20; }
-    .mal { background: #ffebee; color: #b71c1c; }
-    .formulario { display: grid; gap: 12px; background: #fff; padding: 20px;
-      border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
-    .formulario label { display: grid; gap: 4px; font-size: 0.9rem; }
-    .formulario input:not([type='checkbox']), .formulario select {
-      padding: 8px; border: 1px solid #bbb; border-radius: 6px; }
-    .casilla { display: flex !important; align-items: center; gap: 8px; }
-    .botones { display: flex; gap: 10px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e0e0e0; }
-    th { background: #f1f8e9; }
+    .nombre { font-weight: 700; }
+    .botones { white-space: nowrap; }
     tr.inactivo td { color: #888; }
-    .acciones { display: flex; gap: 8px; }
-    button { padding: 6px 12px; border: 1px solid #888; border-radius: 6px;
-      background: #fff; cursor: pointer; }
-    .primario { background: #2e7d32; border-color: #2e7d32; color: #fff; }
-    .peligro { border-color: #c62828; color: #c62828; }
+    .filtro { max-width: 260px; margin-bottom: 16px; }
+    .casilla { flex-direction: row; align-items: center; }
+    .casilla input { width: auto; }
   `,
 })
 export class TiposMaterial implements OnInit {

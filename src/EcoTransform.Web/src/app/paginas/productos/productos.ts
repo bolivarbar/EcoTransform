@@ -11,11 +11,17 @@ import { NOMBRES_RUTA, RutaMaterial } from '../../core/servicio-tipos-material';
   selector: 'app-productos',
   imports: [FormsModule],
   template: `
-    <section>
-      <h2>Productos</h2>
+    <section class="pagina">
+      <header class="encabezado">
+        <h1>Productos</h1>
+        <button type="button" (click)="cargar()">↻ Actualizar</button>
+        @if (puedeEditar) {
+          <button type="button" class="primario" (click)="nuevo()">+ Nuevo producto</button>
+        }
+      </header>
 
-      <div class="barra">
-        <label>Ruta:
+      <div class="cuerpo">
+        <label class="filtro">Filtrar por ruta
           <select [ngModel]="filtroRuta" (ngModelChange)="cambiarFiltro($event)">
             <option [ngValue]="0">Todas</option>
             @for (r of rutas; track r) {
@@ -24,102 +30,104 @@ import { NOMBRES_RUTA, RutaMaterial } from '../../core/servicio-tipos-material';
           </select>
         </label>
 
-        @if (puedeEditar) {
-          <button type="button" (click)="nuevo()">Nuevo</button>
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
         }
-      </div>
 
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
+        @if (mostrarFormulario()) {
+          <form class="tarjeta" (ngSubmit)="guardar()">
+            <h2>{{ idEdicion === null ? 'Nuevo producto' : 'Editar producto' }}</h2>
 
-      @if (mostrarFormulario()) {
-        <form (ngSubmit)="guardar()">
-          <h3>{{ idEdicion === null ? 'Nuevo producto' : 'Editar producto' }}</h3>
+            <label>Nombre
+              <input name="nombre" [(ngModel)]="formulario.nombre" />
+            </label>
+            <label>Ruta
+              <select name="ruta" [(ngModel)]="formulario.ruta">
+                @for (r of rutas; track r) {
+                  <option [ngValue]="r">{{ nombresRuta[r] }}</option>
+                }
+              </select>
+            </label>
+            <label>Categoría
+              <input name="categoria" [(ngModel)]="formulario.categoria" />
+            </label>
+            <label>Unidad
+              <input name="unidad" [(ngModel)]="formulario.unidad" />
+            </label>
+            <label>Peso unitario (kg)
+              <input name="peso" type="number" step="0.01" [(ngModel)]="formulario.pesoUnitarioKg" />
+            </label>
+            <label>Descripción
+              <input name="descripcion" [(ngModel)]="formulario.descripcion" />
+            </label>
+            <label class="casilla">
+              <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" />
+              Activo
+            </label>
 
-          <label>Nombre
-            <input name="nombre" [(ngModel)]="formulario.nombre" />
-          </label>
-          <label>Ruta
-            <select name="ruta" [(ngModel)]="formulario.ruta">
-              @for (r of rutas; track r) {
-                <option [ngValue]="r">{{ nombresRuta[r] }}</option>
-              }
-            </select>
-          </label>
-          <label>Categoría
-            <input name="categoria" [(ngModel)]="formulario.categoria" />
-          </label>
-          <label>Unidad
-            <input name="unidad" [(ngModel)]="formulario.unidad" />
-          </label>
-          <label>Peso unitario (kg)
-            <input name="peso" type="number" step="0.01" [(ngModel)]="formulario.pesoUnitarioKg" />
-          </label>
-          <label>Descripción
-            <input name="descripcion" [(ngModel)]="formulario.descripcion" />
-          </label>
-          <label>
-            <input name="activo" type="checkbox" [(ngModel)]="formulario.activo" /> Activo
-          </label>
+            <div class="acciones">
+              <button type="submit" class="primario">Guardar</button>
+              <button type="button" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
 
-          <div>
-            <button type="submit">Guardar</button>
-            <button type="button" (click)="cancelar()">Cancelar</button>
-          </div>
-        </form>
-      }
-
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Ruta</th>
-            <th>Categoría</th>
-            <th>Unidad</th>
-            <th>Peso (kg)</th>
-            <th>Estado</th>
-            @if (puedeEditar) {
-              <th>Acciones</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of productos(); track p.id) {
-            <tr>
-              <td>{{ p.nombre }}</td>
-              <td>{{ nombresRuta[p.ruta] }}</td>
-              <td>{{ p.categoria }}</td>
-              <td>{{ p.unidad }}</td>
-              <td>{{ p.pesoUnitarioKg }}</td>
-              <td>{{ p.activo ? 'Activo' : 'Inactivo' }}</td>
-              @if (puedeEditar) {
-                <td>
-                  <button type="button" (click)="editar(p)">Editar</button>
-                  @if (p.activo) {
-                    <button type="button" (click)="desactivar(p)">Desactivar</button>
+        <div class="tarjeta">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Ruta</th>
+                <th>Categoría</th>
+                <th>Unidad</th>
+                <th>Peso (kg)</th>
+                <th>Estado</th>
+                @if (puedeEditar) {
+                  <th>Acciones</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of productos(); track p.id) {
+                <tr [class.inactivo]="!p.activo">
+                  <td class="nombre">{{ p.nombre }}</td>
+                  <td><span class="etiqueta">{{ nombresRuta[p.ruta] }}</span></td>
+                  <td>{{ p.categoria }}</td>
+                  <td>{{ p.unidad }}</td>
+                  <td>{{ p.pesoUnitarioKg }}</td>
+                  <td>
+                    <span class="etiqueta" [class.activo]="p.activo">
+                      {{ p.activo ? '● Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  @if (puedeEditar) {
+                    <td class="botones">
+                      <button type="button" (click)="editar(p)">Editar</button>
+                      @if (p.activo) {
+                        <button type="button" class="peligro" (click)="desactivar(p)">Desactivar</button>
+                      }
+                    </td>
                   }
-                </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7">No hay productos para mostrar.</td>
+                </tr>
               }
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="7">No hay productos para mostrar.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+          <div class="pie">{{ productos().length }} productos</div>
+        </div>
+      </div>
     </section>
   `,
   styles: `
-    section { padding: 1.5rem; }
-    .barra { display: flex; gap: 1rem; margin-bottom: 1rem; }
-    form { display: grid; gap: 0.5rem; max-width: 24rem; margin-bottom: 1.5rem; }
-    form input:not([type='checkbox']), form select { display: block; width: 100%; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
-    button { margin-right: 0.4rem; cursor: pointer; }
-    .error { color: #b00020; }
+    .nombre { font-weight: 700; }
+    .botones { white-space: nowrap; }
+    tr.inactivo td { color: #888; }
+    .filtro { max-width: 260px; margin-bottom: 16px; }
+    .casilla { flex-direction: row; align-items: center; }
+    .casilla input { width: auto; }
   `,
 })
 export class Productos {
