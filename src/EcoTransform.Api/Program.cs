@@ -48,7 +48,8 @@ builder.Services.AddDbContext<EcoTransformDbContext>(options =>
 
 // Servicio que genera los tokens JWT al iniciar sesión.
 builder.Services.AddScoped<TokenService>();
-
+// Servicio que envía los correos de recuperación de contraseña.
+builder.Services.AddScoped<CorreoService>();
 // Autenticación con JWT: la API valida el token que envía el cliente en cada solicitud.
 var claveJwt = builder.Configuration["Jwt:Clave"]
     ?? throw new InvalidOperationException("Falta la configuración Jwt:Clave en appsettings.json.");

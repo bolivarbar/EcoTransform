@@ -187,23 +187,27 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Genera un código de 6 dígitos para recuperar la contraseña. El código se guarda
-    /// cifrado (hash) y vence a los 15 minutos. La respuesta es la misma exista o no el
-    /// correo, para no revelar qué cuentas están registradas.
-    /// Como el proyecto no tiene servidor de correo, en Development la respuesta incluye
-    /// el código para poder probar el flujo; en producción se enviaría por correo.
+    /// Genera un código de 6 dígitos para recuperar la contraseña, lo guarda cifrado (hash)
+    /// y vence a los 15 minutos. A las cuentas reales se les envía por correo. Las cuentas
+    /// de prueba lo muestran en pantalla, solo en modo Development.
     /// </summary>
     /// <param name="solicitud">Correo de la cuenta.</param>
+    /// <param name="correoService">Servicio que envía el correo.</param>
+    /// <param name="registro">Registro de errores de la API.</param>
     [HttpPost("olvide-contrasena")]
     [AllowAnonymous]
-    public async Task<IActionResult> OlvideContrasena(OlvideContrasenaSolicitud solicitud)
+    public async Task<IActionResult> OlvideContrasena(
+        OlvideContrasenaSolicitud solicitud,
+        [FromServices] CorreoService correoService,
+        [FromServices] ILogger<AuthController> registro)
     {
         var correo = solicitud.Correo.Trim().ToLower();
 
         var usuario = await _contexto.Usuarios
             .FirstOrDefaultAsync(u => u.Correo.ToLower() == correo && u.Activo);
 
-        const string mensaje = "Si el correo está registrado, se generó un código de recuperación válido por 15 minutos.";
+        // Mismo aviso exista o no la cuenta, para no revelar quién está registrado.
+        const string mensaje = "Si el correo está registrado, se envió un correo de recuperación. El código vence en 15 minutos.";
 
         if (usuario is null)
         {
@@ -233,10 +237,32 @@ public class AuthController : ControllerBase
 
         await _contexto.SaveChangesAsync();
 
-        // Solo en desarrollo se devuelve el código (no hay servidor de correo).
-        if (_entorno.IsDevelopment())
+        // Cuentas de prueba: las del dominio del proyecto y dos correos inventados.
+        string[] correosInventados = ["roberto.12@gmail.com", "jostic@gmail.com"];
+        var esCuentaDePrueba = correo.EndsWith("@ecotransform.com")
+            || correosInventados.Contains(correo);
+
+        if (esCuentaDePrueba)
         {
-            return Ok(new { mensaje, codigoDemo = codigo });
+            if (_entorno.IsDevelopment())
+            {
+                return Ok(new { mensaje = "Código de prueba generado.", codigoDemo = codigo });
+            }
+
+            return Ok(new { mensaje });
+        }
+
+        try
+        {
+            await correoService.EnviarCodigoRecuperacionAsync(
+                usuario.Correo, usuario.Nombre, codigo, MinutosValidezCodigo);
+        }
+        catch (Exception error)
+        {
+            // El detalle queda en la terminal de la API, no se muestra al usuario.
+            registro.LogError(error, "No se pudo enviar el correo de recuperación.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                "No se pudo enviar el correo. Intente más tarde.");
         }
 
         return Ok(new { mensaje });
