@@ -33,7 +33,7 @@
       <a routerLink="/inicio" routerLinkActive="activo">Inicio</a>
 
       @for (seccion of secciones(); track seccion.titulo) {
-      <details class="seccion" open>
+      <details class="seccion">
         <summary>{{ seccion.titulo }}</summary>
         @for (opcion of seccion.opciones; track opcion.ruta) {
         <a class="subopcion" [routerLink]="opcion.ruta" routerLinkActive="activo">{{ opcion.texto }}</a>
@@ -44,13 +44,31 @@
 
     <div class="usuario">
       <span>{{ auth.sesion()?.nombre }} ({{ auth.sesion()?.rol }})</span>
-      <button type="button" (click)="salir()">Cerrar sesión</button>
+      <button type="button" (click)="pedirSalida()">Cerrar sesión</button>
     </div>
   </aside>
 
   <main class="contenido">
     <router-outlet />
   </main>
+  
+  <!-- Advertencia de seguridad antes de cerrar sesión -->
+  @if (confirmandoSalida()) {
+  <div class="fondo-aviso">
+    <div class="aviso-salida" role="alertdialog" aria-modal="true"
+         aria-labelledby="titulo-salida" aria-describedby="texto-salida">
+      <h2 id="titulo-salida">¿Cerrar sesión?</h2>
+      <p id="texto-salida">
+        Por seguridad, guarde sus cambios antes de salir. Tendrá que ingresar
+        nuevamente con su correo y contraseña.
+      </p>
+      <div class="aviso-botones">
+        <button type="button" class="cancelar" (click)="cancelarSalida()">Cancelar</button>
+        <button type="button" class="confirmar" (click)="salir()">Sí, cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+  }
 </div>
 } @else {
 <router-outlet />

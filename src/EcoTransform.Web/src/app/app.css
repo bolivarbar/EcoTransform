@@ -93,3 +93,54 @@
   min-width: 0;
   padding: 24px 32px;
 }
+
+/* Advertencia de cierre de sesión: cubre la pantalla y centra la ventana. */
+.fondo-aviso {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 30, 15, 0.6);
+}
+
+.aviso-salida {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border-top: 5px solid #2e7d32;
+  background: #ffffff;
+}
+
+.aviso-salida h2 {
+  margin: 0 0 10px;
+}
+
+.aviso-salida p {
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.aviso-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.aviso-botones button {
+  padding: 9px 16px;
+  border: 1px solid #2e7d32;
+  cursor: pointer;
+}
+
+.aviso-botones .cancelar {
+  background: #ffffff;
+  color: #1b5e20;
+}
+
+.aviso-botones .confirmar {
+  background: #2e7d32;
+  color: #ffffff;
+}

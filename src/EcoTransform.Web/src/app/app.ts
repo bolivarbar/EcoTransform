@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ServicioAuth } from './core/servicio-auth';
 import { RolUsuario } from './core/modelos';
@@ -73,8 +73,22 @@ export class App {
       .filter(seccion => seccion.opciones.length > 0);
   });
 
-  /** Cierra la sesión y vuelve a la pantalla de login. */
+  /** Indica si se muestra la advertencia antes de cerrar sesión. */
+  protected readonly confirmandoSalida = signal(false);
+
+  /** Abre la advertencia de cierre de sesión. */
+  protected pedirSalida(): void {
+    this.confirmandoSalida.set(true);
+  }
+
+  /** Cierra la advertencia y mantiene la sesión. */
+  protected cancelarSalida(): void {
+    this.confirmandoSalida.set(false);
+  }
+
+  /** Confirma la salida: cierra la sesión y vuelve a la pantalla de login. */
   protected salir(): void {
+    this.confirmandoSalida.set(false);
     this.auth.cerrarSesion();
     this.router.navigateByUrl('/login');
   }
