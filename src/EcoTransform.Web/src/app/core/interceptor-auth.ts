@@ -16,7 +16,7 @@ export const interceptorAuth: HttpInterceptorFn = (solicitud, siguiente) => {
   const router = inject(Router);
 
   // Se lee el token guardado al iniciar sesión (ver servicio-auth.ts).
-  const token = localStorage.getItem('eco_token');
+  const token = sessionStorage.getItem('eco_token');
 
   // Si hay token, se clona la solicitud con el encabezado Authorization.
   const peticion = token

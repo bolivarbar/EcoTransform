@@ -33,7 +33,7 @@ export interface RestablecerSolicitud {
  */
 @Injectable({ providedIn: 'root' })
 export class ServicioAuth {
-  // Claves con las que se guarda la sesión en el navegador (localStorage).
+  // Claves con las que se guarda la sesión en el navegador (sessionStorage).
   private readonly claveToken = 'eco_token';
   private readonly claveUsuario = 'eco_usuario';
 
@@ -55,8 +55,8 @@ export class ServicioAuth {
   iniciarSesion(datos: LoginSolicitud): Observable<LoginRespuesta> {
     return this.http.post<LoginRespuesta>(`${URL_API}/auth/login`, datos).pipe(
       tap(respuesta => {
-        localStorage.setItem(this.claveToken, respuesta.token);
-        localStorage.setItem(this.claveUsuario, JSON.stringify(respuesta));
+        sessionStorage.setItem(this.claveToken, respuesta.token);
+        sessionStorage.setItem(this.claveUsuario, JSON.stringify(respuesta));
         this._sesion.set(respuesta);
       })
     );
@@ -78,8 +78,8 @@ export class ServicioAuth {
 
   /** Cierra la sesión: borra el token y los datos del usuario. */
   cerrarSesion(): void {
-    localStorage.removeItem(this.claveToken);
-    localStorage.removeItem(this.claveUsuario);
+    sessionStorage.removeItem(this.claveToken);
+    sessionStorage.removeItem(this.claveUsuario);
     this._sesion.set(null);
   }
 
@@ -92,7 +92,7 @@ export class ServicioAuth {
   /** Lee la sesión guardada en el navegador (por ejemplo, al recargar la página). */
   private leerSesionGuardada(): LoginRespuesta | null {
     try {
-      const texto = localStorage.getItem(this.claveUsuario);
+      const texto = sessionStorage.getItem(this.claveUsuario);
       return texto ? (JSON.parse(texto) as LoginRespuesta) : null;
     } catch {
       return null;
