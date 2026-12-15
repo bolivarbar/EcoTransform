@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
+using EcoTransform.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -59,13 +60,15 @@ public class ProveedoresController : ControllerBase
     }
 
     /// <summary>
-    /// Registra un nuevo proveedor. La cédula debe ser válida y no repetirse.
+    /// Registra un nuevo proveedor. Sus datos únicos no pueden repetirse.
     /// </summary>
     /// <param name="proveedor">Datos del proveedor a registrar.</param>
     [HttpPost]
     public async Task<ActionResult<Proveedor>> Crear(Proveedor proveedor)
     {
-        // Valida la cédula y el correo antes de consultar la base.
+        Normalizar(proveedor);
+
+        // Valida la identificación (cédula o RUC) y el correo antes de consultar la base.
         var error = Validar(proveedor);
 
         if (error is not null)
@@ -73,13 +76,12 @@ public class ProveedoresController : ControllerBase
             return BadRequest(error);
         }
 
-        // Verifica que la identificación no esté repetida.
-        var existe = await _contexto.Proveedores
-            .AnyAsync(p => p.Identificacion == proveedor.Identificacion);
+        // Verifica que nombre, identificación, teléfono y correo no estén repetidos.
+        var conflicto = await BuscarDuplicadoAsync(proveedor);
 
-        if (existe)
+        if (conflicto is not null)
         {
-            return Conflict("Ya existe un proveedor con esa identificación.");
+            return Conflict(conflicto);
         }
 
         // El Id y la fecha de registro los asigna el sistema.
@@ -107,6 +109,8 @@ public class ProveedoresController : ControllerBase
             return NotFound();
         }
 
+        Normalizar(datos);
+
         var error = Validar(datos);
 
         if (error is not null)
@@ -114,13 +118,12 @@ public class ProveedoresController : ControllerBase
             return BadRequest(error);
         }
 
-        // Verifica que la identificación no pertenezca a otro proveedor.
-        var repetida = await _contexto.Proveedores
-            .AnyAsync(p => p.Identificacion == datos.Identificacion && p.Id != id);
+        // Verifica que los datos únicos no pertenezcan a otro proveedor.
+        var conflicto = await BuscarDuplicadoAsync(datos, id);
 
-        if (repetida)
+        if (conflicto is not null)
         {
-            return Conflict("Ya existe otro proveedor con esa identificación.");
+            return Conflict(conflicto);
         }
 
         proveedor.Nombre = datos.Nombre;
@@ -156,13 +159,66 @@ public class ProveedoresController : ControllerBase
     }
 
     /// <summary>
+    /// Recorta espacios y convierte en nulo los campos opcionales vacíos.
+    /// </summary>
+    private static void Normalizar(Proveedor datos)
+    {
+        datos.Nombre = datos.Nombre.Trim();
+        datos.Identificacion = datos.Identificacion.Trim();
+        datos.Telefono = string.IsNullOrWhiteSpace(datos.Telefono) ? null : datos.Telefono.Trim();
+        datos.Direccion = string.IsNullOrWhiteSpace(datos.Direccion) ? null : datos.Direccion.Trim();
+    }
+
+    /// <summary>
+    /// Verifica que nombre, identificación, teléfono y correo no pertenezcan a otro proveedor.
+    /// </summary>
+    private async Task<string?> BuscarDuplicadoAsync(Proveedor datos, int? excluirId = null)
+    {
+        var consulta = _contexto.Proveedores.AsNoTracking();
+
+        if (excluirId is int id)
+        {
+            consulta = consulta.Where(p => p.Id != id);
+        }
+
+        if (await consulta.AnyAsync(p => p.Identificacion == datos.Identificacion))
+        {
+            return "Ya existe un proveedor con esa identificación.";
+        }
+
+        var nombre = datos.Nombre.ToLower();
+        if (await consulta.AnyAsync(p => p.Nombre.ToLower() == nombre))
+        {
+            return "Ya existe un proveedor con ese nombre.";
+        }
+
+        if (datos.Telefono is not null
+            && await consulta.AnyAsync(p => p.Telefono == datos.Telefono))
+        {
+            return "Ya existe un proveedor con ese teléfono.";
+        }
+
+        if (datos.Correo is not null)
+        {
+            var correo = datos.Correo.ToLower();
+            if (await consulta.AnyAsync(p => p.Correo != null && p.Correo.ToLower() == correo))
+            {
+                return "Ya existe un proveedor con ese correo.";
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Devuelve el mensaje de error de los datos, o null si son correctos.
     /// </summary>
     private static string? Validar(Proveedor proveedor)
     {
-        if (!EsCedulaValida(proveedor.Identificacion))
+        if (!Validaciones.EsCedulaValida(proveedor.Identificacion)
+            && !Validaciones.EsRucValido(proveedor.Identificacion))
         {
-            return "La cédula ecuatoriana no es válida.";
+            return "La cédula o el RUC ecuatoriano no es válido.";
         }
 
         // El correo solo se revisa cuando se escribe uno.
@@ -173,44 +229,5 @@ public class ProveedoresController : ControllerBase
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Comprueba una cédula ecuatoriana con su dígito verificador (módulo 10).
-    /// </summary>
-    private static bool EsCedulaValida(string? cedula)
-    {
-        // Deben ser exactamente 10 números.
-        if (cedula is null || cedula.Length != 10 || !cedula.All(char.IsAsciiDigit))
-        {
-            return false;
-        }
-
-        // Provincia: 01 a 24, o 30 (registrados en el exterior).
-        var provincia = int.Parse(cedula[..2]);
-
-        if ((provincia < 1 || provincia > 24) && provincia != 30)
-        {
-            return false;
-        }
-
-        // El tercer dígito de una persona natural es menor que 6.
-        if (cedula[2] - '0' >= 6)
-        {
-            return false;
-        }
-
-        // Los primeros 9 dígitos se multiplican por 2 y 1 alternadamente.
-        var suma = 0;
-
-        for (var i = 0; i < 9; i++)
-        {
-            var valor = (cedula[i] - '0') * (i % 2 == 0 ? 2 : 1);
-            suma += valor > 9 ? valor - 9 : valor;
-        }
-
-        var verificador = (10 - suma % 10) % 10;
-
-        return verificador == cedula[9] - '0';
     }
 }
