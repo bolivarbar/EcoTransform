@@ -1,11 +1,11 @@
-﻿/* Estilos del layout principal: menú lateral izquierdo y área de contenido. */
+/* Estilos del layout principal: menú lateral izquierdo, barra superior y área de contenido. */
 
 .estructura {
   display: flex;
   min-height: 100vh;
 }
 
-/* Menú lateral fijo con marca, opciones y datos del usuario. */
+/* Menú lateral fijo con marca y opciones. */
 .lateral {
   position: sticky;
   top: 0;
@@ -32,24 +32,24 @@
   padding: 12px 0;
 }
 
-.menu a {
-  display: block;
-  padding: 11px 20px;
-  border-left: 4px solid transparent;
-  color: #ffffff;
-  text-decoration: none;
-}
+  .menu a {
+    display: block;
+    padding: 11px 20px;
+    border-left: 4px solid transparent;
+    color: #ffffff;
+    text-decoration: none;
+  }
 
-.menu a:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
+    .menu a:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
 
-/* Opción de la ruta actual. */
-.menu a.activo {
-  border-left-color: #a5d6a7;
-  background: rgba(255, 255, 255, 0.2);
-  font-weight: bold;
-}
+    /* Opción de la ruta actual. */
+    .menu a.activo {
+      border-left-color: #a5d6a7;
+      background: rgba(255, 255, 255, 0.2);
+      font-weight: bold;
+    }
 
 /* Submenús que se abren y cierran. */
 .seccion summary {
@@ -65,27 +65,137 @@
   padding-left: 32px;
 }
 
-/* Nombre del usuario y botón de cerrar sesión, al pie del menú. */
-.usuario {
+/* Columna derecha: barra superior y contenido. */
+.derecha {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 0.9rem;
+  min-width: 0;
 }
 
-.usuario button {
-  padding: 9px 12px;
-  border: 1px solid #ffffff;
+/* Barra superior con el avatar alineado a la derecha. */
+.barra-superior {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 32px;
+  border-bottom: 1px solid #dce5dd;
+  background: #ffffff;
+}
+
+.cuenta {
+  position: relative;
+}
+
+.boton-avatar {
+  padding: 0;
+  border: 2px solid transparent;
   background: transparent;
-  color: #ffffff;
   cursor: pointer;
 }
 
-.usuario button:hover {
-  background: rgba(255, 255, 255, 0.2);
+  .boton-avatar:hover,
+  .boton-avatar[aria-expanded='true'] {
+    border-color: #2e7d32;
+  }
+
+/* Recuadro con la foto o la inicial del usuario. */
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 0;
+  background: #a5d6a7;
+  color: #123d1c;
+  font-size: 1.1rem;
+  font-weight: bold;
 }
+
+  .avatar.grande {
+    width: 64px;
+    height: 64px;
+    font-size: 1.8rem;
+  }
+
+  .avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+/* Fondo invisible que cierra el panel al pulsar fuera de él. */
+.cierre-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+/* Panel desplegable de la cuenta. */
+.panel-cuenta {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: 300px;
+  border: 1px solid #c5d0c7;
+  border-top: 4px solid #2e7d32;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.panel-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-bottom: 1px solid #dce5dd;
+}
+
+.panel-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+  .panel-datos span {
+    color: #5f6b62;
+    font-size: 0.85rem;
+  }
+
+  .panel-datos small {
+    color: #2e7d32;
+    font-weight: 600;
+  }
+
+.panel-opcion {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 18px;
+  border: 0;
+  border-bottom: 1px solid #eef3ef;
+  background: #ffffff;
+  color: #1b5e20;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+  .panel-opcion:last-child {
+    border-bottom: 0;
+  }
+
+  .panel-opcion:hover {
+    background: #eef3ef;
+  }
 
 /* Área donde se muestran las pantallas. */
 .contenido {
@@ -114,14 +224,14 @@
   background: #ffffff;
 }
 
-.aviso-salida h2 {
-  margin: 0 0 10px;
-}
+  .aviso-salida h2 {
+    margin: 0 0 10px;
+  }
 
-.aviso-salida p {
-  margin: 0 0 20px;
-  line-height: 1.5;
-}
+  .aviso-salida p {
+    margin: 0 0 20px;
+    line-height: 1.5;
+  }
 
 .aviso-botones {
   display: flex;
@@ -129,51 +239,18 @@
   gap: 10px;
 }
 
-.aviso-botones button {
-  padding: 9px 16px;
-  border: 1px solid #2e7d32;
-  cursor: pointer;
-}
+  .aviso-botones button {
+    padding: 9px 16px;
+    border: 1px solid #2e7d32;
+    cursor: pointer;
+  }
 
-.aviso-botones .cancelar {
-  background: #ffffff;
-  color: #1b5e20;
-}
+  .aviso-botones .cancelar {
+    background: #ffffff;
+    color: #1b5e20;
+  }
 
-.aviso-botones .confirmar {
-  background: #2e7d32;
-  color: #ffffff;
-}
-/* Acceso al perfil: icono circular con la inicial del usuario. */
-.usuario .perfil {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px;
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.usuario .perfil:hover,
-.usuario .perfil.activo {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.usuario .perfil .avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 50% !important;
-  background: #a5d6a7;
-  color: #123d1c;
-  font-size: 1.1rem;
-  font-weight: bold;
-}
-
-.perfil small {
-  display: block;
-  color: #c8e6c9;
-}
+  .aviso-botones .confirmar {
+    background: #2e7d32;
+    color: #ffffff;
+  }

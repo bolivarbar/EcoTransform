@@ -1,7 +1,8 @@
-﻿<!--
+<!--
   Layout principal de la aplicación.
-  - Con sesión iniciada: muestra el menú lateral izquierdo, con submenús según
-    el rol, el nombre del usuario y el botón de cerrar sesión.
+  - Con sesión iniciada: menú lateral izquierdo con submenús según el rol,
+    y barra superior con el avatar del usuario (esquina derecha) que abre
+    un panel con su foto, nombre, correo, acceso al perfil y cierre de sesión.
   - Sin sesión (pantalla de login): solo se muestra el contenido de la ruta.
 -->
 @if (auth.autenticado()) {
@@ -41,22 +42,62 @@
       </details>
       }
     </nav>
-
-    <div class="usuario">
-      @if (auth.sesion(); as s) {
-      <a class="perfil" routerLink="/perfil" routerLinkActive="activo" title="Ver mi perfil">
-        <span class="avatar">{{ s.nombre.charAt(0).toUpperCase() }}</span>
-        <span>{{ s.nombre }} ({{ s.rol }})<small>Ver mi perfil</small></span>
-      </a>
-      }
-      <button type="button" (click)="pedirSalida()">Cerrar sesión</button>
-    </div>
   </aside>
 
-  <main class="contenido">
-    <router-outlet />
-  </main>
-  
+  <div class="derecha">
+    <!-- Barra superior con el avatar del usuario -->
+    <header class="barra-superior">
+      @if (auth.sesion(); as s) {
+      <div class="cuenta">
+        <button type="button" class="boton-avatar" (click)="alternarMenuPerfil()"
+                [attr.aria-expanded]="menuPerfilAbierto()" aria-haspopup="true"
+                title="{{ s.nombre }} ({{ s.rol }})">
+          <span class="avatar">
+            @if (auth.fotoPerfil(); as foto) {
+            <img [src]="foto" alt="Foto de perfil" />
+            } @else {
+            {{ s.nombre.charAt(0).toUpperCase() }}
+            }
+          </span>
+        </button>
+
+        @if (menuPerfilAbierto()) {
+        <!-- Fondo invisible: al pulsarlo fuera del panel, este se cierra -->
+        <div class="cierre-panel" (click)="cerrarMenuPerfil()"></div>
+
+        <div class="panel-cuenta" role="menu">
+          <div class="panel-cabecera">
+            <span class="avatar grande">
+              @if (auth.fotoPerfil(); as foto) {
+              <img [src]="foto" alt="Foto de perfil" />
+              } @else {
+              {{ s.nombre.charAt(0).toUpperCase() }}
+              }
+            </span>
+            <div class="panel-datos">
+              <strong>{{ s.nombre }}</strong>
+              <span>{{ s.correo }}</span>
+              <small>Rol: {{ s.rol }}</small>
+            </div>
+          </div>
+
+          <a class="panel-opcion" routerLink="/perfil" role="menuitem" (click)="cerrarMenuPerfil()">
+            Ver mi perfil
+          </a>
+          <button type="button" class="panel-opcion" role="menuitem" (click)="pedirSalida()">
+            Cerrar sesión
+          </button>
+        </div>
+        }
+      </div>
+      }
+    </header>
+
+    <main class="contenido">
+      <router-outlet />
+    </main>
+  </div>
+
   <!-- Advertencia de seguridad antes de cerrar sesión -->
   @if (confirmandoSalida()) {
   <div class="fondo-aviso">

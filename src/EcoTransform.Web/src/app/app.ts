@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ServicioAuth } from './core/servicio-auth';
 import { RolUsuario } from './core/modelos';
@@ -24,7 +24,8 @@ interface SeccionMenu {
 /**
  * Componente raíz: muestra el menú lateral (solo con sesión iniciada),
  * filtra las opciones según el rol del usuario y aloja las pantallas
- * mediante <router-outlet>.
+ * mediante <router-outlet>. El acceso al perfil y el cierre de sesión
+ * están en el menú desplegable de la esquina superior derecha.
  */
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -36,6 +37,15 @@ export class App {
   /** Servicio de autenticación (público para usarlo en la plantilla). */
   protected readonly auth = inject(ServicioAuth);
   private readonly router = inject(Router);
+
+  constructor() {
+    // Si hay sesión (por ejemplo, al recargar la página), se pide la foto de perfil.
+    effect(() => {
+      if (this.auth.autenticado()) {
+        this.auth.cargarFoto();
+      }
+    });
+  }
 
   /** Menú completo por secciones; los roles replican los permisos de la API. */
   private readonly todas: SeccionMenu[] = [
@@ -73,11 +83,25 @@ export class App {
       .filter(seccion => seccion.opciones.length > 0);
   });
 
+  /** Indica si el menú desplegable del perfil (esquina superior derecha) está abierto. */
+  protected readonly menuPerfilAbierto = signal(false);
+
+  /** Abre o cierra el menú desplegable del perfil. */
+  protected alternarMenuPerfil(): void {
+    this.menuPerfilAbierto.update(abierto => !abierto);
+  }
+
+  /** Cierra el menú desplegable del perfil. */
+  protected cerrarMenuPerfil(): void {
+    this.menuPerfilAbierto.set(false);
+  }
+
   /** Indica si se muestra la advertencia antes de cerrar sesión. */
   protected readonly confirmandoSalida = signal(false);
 
   /** Abre la advertencia de cierre de sesión. */
   protected pedirSalida(): void {
+    this.menuPerfilAbierto.set(false);
     this.confirmandoSalida.set(true);
   }
 
@@ -89,6 +113,7 @@ export class App {
   /** Confirma la salida: cierra la sesión y vuelve a la pantalla de login. */
   protected salir(): void {
     this.confirmandoSalida.set(false);
+    this.menuPerfilAbierto.set(false);
     this.auth.cerrarSesion();
     this.router.navigateByUrl('/login');
   }

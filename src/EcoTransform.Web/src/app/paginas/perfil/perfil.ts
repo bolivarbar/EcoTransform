@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
-import { URL_API } from '../../core/servicio-auth';
+import { ServicioAuth, URL_API } from '../../core/servicio-auth';
 
 /** Datos de la propia cuenta, tal como los devuelve api/auth/perfil. */
 interface DatosPerfil {
@@ -250,6 +250,7 @@ const validarNumero: ValidatorFn = (c) => {
 export class Perfil {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(ServicioAuth);
 
   readonly perfil = signal<DatosPerfil | null>(null);
   readonly error = signal('');
@@ -359,13 +360,16 @@ export class Perfil {
     }
   }
 
-  /** Pide el perfil a la API. */
+  /** Pide el perfil a la API y deja la foto actualizada en el menú lateral. */
   private cargar(): void {
     this.http.get<DatosPerfil>(`${URL_API}/auth/perfil`).subscribe({
-      next: (p) => this.perfil.set({
-        ...p,
-        fechaRegistro: p.fechaRegistro.endsWith('Z') ? p.fechaRegistro : `${p.fechaRegistro}Z`,
-      }),
+      next: (p) => {
+        this.perfil.set({
+          ...p,
+          fechaRegistro: p.fechaRegistro.endsWith('Z') ? p.fechaRegistro : `${p.fechaRegistro}Z`,
+        });
+        this.auth.establecerFoto(p.fotoPerfil ?? null);
+      },
       error: () => this.error.set('No se pudo cargar su perfil.'),
     });
   }
@@ -462,6 +466,7 @@ export class Perfil {
         this.editando.set(false);
         this.fotoNueva.set(null);
         this.mensajeExito.set('Sus datos se guardaron correctamente.');
+        // Al recargar el perfil, el menú lateral recibe la foto actualizada.
         this.cargar();
       },
       error: (e) => {
