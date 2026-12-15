@@ -31,6 +31,20 @@ public record OlvideContrasenaSolicitud(string Correo);
 public record RestablecerContrasenaSolicitud(string Correo, string Codigo, string NuevaContrasena);
 
 /// <summary>
+/// Datos que cada usuario puede modificar de su propio perfil.
+/// FotoPerfil: null = no cambia, cadena vacía = quitar la foto, otro valor = foto nueva.
+/// </summary>
+public record PerfilEditarSolicitud(
+    string? Nombre,
+    string? Apellidos,
+    string? TipoIdentificacion,
+    string? NumeroIdentificacion,
+    string? Direccion,
+    string? Telefono,
+    string? Correo,
+    string? FotoPerfil);
+
+/// <summary>
 /// Controlador de autenticación: inicio de sesión (token JWT), registro de cuentas
 /// y recuperación de contraseña con código temporal.
 /// </summary>
@@ -50,6 +64,9 @@ public class AuthController : ControllerBase
     private const int MinutosBloqueo = 15;
     private const string MensajeBloqueo =
         "Su cuenta está bloqueada. Intente más tarde o comuníquese con el administrador.";
+
+    // Tamaño máximo de la foto de perfil (en caracteres del texto de la imagen).
+    private const int MaximoCaracteresFoto = 500_000;
 
     private readonly EcoTransformDbContext _contexto;
     private readonly TokenService _tokenService;
@@ -401,7 +418,7 @@ public class AuthController : ControllerBase
         return Ok(new { mensaje = "Contraseña creada." });
     }
 
-    /// <summary>Datos de la cuenta que inició sesión (sin contraseña).</summary>
+    /// <summary>Datos de la cuenta que inició sesión (sin contraseña), incluida la foto.</summary>
     [HttpGet("perfil")]
     [Authorize]
     public async Task<IActionResult> Perfil()
@@ -420,10 +437,110 @@ public class AuthController : ControllerBase
             return NotFound();
         }
 
-        return Ok(new
-        {
-            u.Nombre, u.Apellidos, u.TipoIdentificacion, u.NumeroIdentificacion,
-            u.Direccion, u.Telefono, u.Correo, Rol = u.Rol.ToString(), u.FechaRegistro
-        });
+        return Ok(ConstruirPerfil(u));
     }
+
+    /// <summary>
+    /// Permite al usuario modificar sus propios datos: nombres, apellidos, identificación,
+    /// dirección, teléfono, correo y foto. El rol no se puede cambiar aquí.
+    /// </summary>
+    /// <param name="solicitud">Datos nuevos del perfil.</param>
+    [HttpPut("perfil")]
+    [Authorize]
+    public async Task<IActionResult> EditarPerfil(PerfilEditarSolicitud solicitud)
+    {
+        var idTexto = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(idTexto, out var id))
+        {
+            return Unauthorized();
+        }
+
+        var u = await _contexto.Usuarios.FindAsync(id);
+
+        if (u is null || !u.Activo)
+        {
+            return NotFound();
+        }
+
+        // Se reutilizan las mismas reglas del registro.
+        var error = Validaciones.ValidarPersona(
+            solicitud.Nombre, solicitud.Apellidos, solicitud.TipoIdentificacion,
+            solicitud.NumeroIdentificacion, solicitud.Direccion, solicitud.Telefono,
+            solicitud.Correo);
+
+        if (error is not null)
+        {
+            return BadRequest(error);
+        }
+
+        var correo = solicitud.Correo!.Trim().ToLower();
+        var numero = solicitud.NumeroIdentificacion!.Trim();
+        var telefono = solicitud.Telefono?.Trim();
+
+        // El correo, la cédula o RUC y el teléfono no pueden ser de otra cuenta.
+        if (await _contexto.Usuarios.AnyAsync(x => x.Id != u.Id && x.Correo.ToLower() == correo))
+        {
+            return Conflict("Ya existe una cuenta con ese correo.");
+        }
+
+        if (await _contexto.Usuarios.AnyAsync(x => x.Id != u.Id && x.NumeroIdentificacion == numero))
+        {
+            return Conflict("Ya existe una cuenta con esa cédula o RUC.");
+        }
+
+        if (!string.IsNullOrEmpty(telefono)
+            && await _contexto.Usuarios.AnyAsync(x => x.Id != u.Id && x.Telefono == telefono))
+        {
+            return Conflict("Ya existe una cuenta con ese teléfono.");
+        }
+
+        // Foto: null = no cambia, vacía = quitar, otro valor = foto nueva.
+        if (solicitud.FotoPerfil is not null)
+        {
+            if (string.IsNullOrWhiteSpace(solicitud.FotoPerfil))
+            {
+                u.FotoPerfil = null;
+            }
+            else if (!solicitud.FotoPerfil.StartsWith("data:image/"))
+            {
+                return BadRequest("El archivo seleccionado no es una imagen válida.");
+            }
+            else if (solicitud.FotoPerfil.Length > MaximoCaracteresFoto)
+            {
+                return BadRequest("La foto es demasiado grande. Elija una imagen más pequeña.");
+            }
+            else
+            {
+                u.FotoPerfil = solicitud.FotoPerfil;
+            }
+        }
+
+        u.Nombre = solicitud.Nombre!.Trim();
+        u.Apellidos = solicitud.Apellidos!.Trim();
+        u.TipoIdentificacion = solicitud.TipoIdentificacion;
+        u.NumeroIdentificacion = numero;
+        u.Direccion = solicitud.Direccion!.Trim();
+        u.Telefono = string.IsNullOrEmpty(telefono) ? null : telefono;
+        u.Correo = correo;
+
+        await _contexto.SaveChangesAsync();
+
+        return Ok(new { mensaje = "Perfil actualizado.", perfil = ConstruirPerfil(u) });
+    }
+
+    /// <summary>Arma los datos del perfil que se devuelven a la pantalla (sin contraseña).</summary>
+    private static object ConstruirPerfil(Usuario u) => new
+    {
+        u.Nombre,
+        u.Apellidos,
+        u.TipoIdentificacion,
+        u.NumeroIdentificacion,
+        u.Direccion,
+        u.Telefono,
+        u.Correo,
+        Rol = u.Rol.ToString(),
+        u.FechaRegistro,
+        u.FotoPerfil
+    };
 }

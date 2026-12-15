@@ -1,4 +1,5 @@
-﻿using EcoTransform.Api.Data;
+﻿using System.ComponentModel.DataAnnotations;
+using EcoTransform.Api.Data;
 using EcoTransform.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -58,12 +59,20 @@ public class ProveedoresController : ControllerBase
     }
 
     /// <summary>
-    /// Registra un nuevo proveedor. La identificación no puede repetirse.
+    /// Registra un nuevo proveedor. La cédula debe ser válida y no repetirse.
     /// </summary>
     /// <param name="proveedor">Datos del proveedor a registrar.</param>
     [HttpPost]
     public async Task<ActionResult<Proveedor>> Crear(Proveedor proveedor)
     {
+        // Valida la cédula y el correo antes de consultar la base.
+        var error = Validar(proveedor);
+
+        if (error is not null)
+        {
+            return BadRequest(error);
+        }
+
         // Verifica que la identificación no esté repetida.
         var existe = await _contexto.Proveedores
             .AnyAsync(p => p.Identificacion == proveedor.Identificacion);
@@ -96,6 +105,13 @@ public class ProveedoresController : ControllerBase
         if (proveedor is null)
         {
             return NotFound();
+        }
+
+        var error = Validar(datos);
+
+        if (error is not null)
+        {
+            return BadRequest(error);
         }
 
         // Verifica que la identificación no pertenezca a otro proveedor.
@@ -137,5 +153,64 @@ public class ProveedoresController : ControllerBase
         await _contexto.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Devuelve el mensaje de error de los datos, o null si son correctos.
+    /// </summary>
+    private static string? Validar(Proveedor proveedor)
+    {
+        if (!EsCedulaValida(proveedor.Identificacion))
+        {
+            return "La cédula ecuatoriana no es válida.";
+        }
+
+        // El correo solo se revisa cuando se escribe uno.
+        if (!string.IsNullOrWhiteSpace(proveedor.Correo)
+            && !new EmailAddressAttribute().IsValid(proveedor.Correo))
+        {
+            return "El correo no es válido.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Comprueba una cédula ecuatoriana con su dígito verificador (módulo 10).
+    /// </summary>
+    private static bool EsCedulaValida(string? cedula)
+    {
+        // Deben ser exactamente 10 números.
+        if (cedula is null || cedula.Length != 10 || !cedula.All(char.IsAsciiDigit))
+        {
+            return false;
+        }
+
+        // Provincia: 01 a 24, o 30 (registrados en el exterior).
+        var provincia = int.Parse(cedula[..2]);
+
+        if ((provincia < 1 || provincia > 24) && provincia != 30)
+        {
+            return false;
+        }
+
+        // El tercer dígito de una persona natural es menor que 6.
+        if (cedula[2] - '0' >= 6)
+        {
+            return false;
+        }
+
+        // Los primeros 9 dígitos se multiplican por 2 y 1 alternadamente.
+        var suma = 0;
+
+        for (var i = 0; i < 9; i++)
+        {
+            var valor = (cedula[i] - '0') * (i % 2 == 0 ? 2 : 1);
+            suma += valor > 9 ? valor - 9 : valor;
+        }
+
+        var verificador = (10 - suma % 10) % 10;
+
+        return verificador == cedula[9] - '0';
     }
 }

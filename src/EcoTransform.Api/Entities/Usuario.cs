@@ -52,4 +52,7 @@ public class Usuario
 
     /// <summary>Fecha y hora (UTC) hasta la que la cuenta está bloqueada; null si no lo está.</summary>
     public DateTime? BloqueadoHasta { get; set; }
+
+    /// <summary>Foto de perfil como imagen en texto (data URL); null si no tiene foto.</summary>
+    public string? FotoPerfil { get; set; }
 }
