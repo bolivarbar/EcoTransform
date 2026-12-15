@@ -1,5 +1,4 @@
-﻿using System.Net.Mail;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using EcoTransform.Api.Data;
 using EcoTransform.Api.Dtos;
 using EcoTransform.Api.Entities;
@@ -12,7 +11,15 @@ using Microsoft.EntityFrameworkCore;
 namespace EcoTransform.Api.Controllers;
 
 /// <summary>Datos para crear una cuenta nueva desde la pantalla de login.</summary>
-public record RegistroSolicitud(string Nombre, string Correo, string Contrasena);
+public record RegistroSolicitud(
+    string? Nombre,
+    string? Apellidos,
+    string? TipoIdentificacion,
+    string? NumeroIdentificacion,
+    string? Direccion,
+    string? Telefono,
+    string? Correo,
+    string? Contrasena);
 
 /// <summary>Datos para pedir un código de recuperación de contraseña.</summary>
 public record OlvideContrasenaSolicitud(string Correo);
@@ -136,41 +143,56 @@ public class AuthController : ControllerBase
     /// Registra una cuenta nueva. Las cuentas creadas aquí siempre son de rol CLI (cliente);
     /// los demás roles los asigna un administrador desde la gestión de usuarios.
     /// </summary>
-    /// <param name="solicitud">Nombre, correo y contraseña de la cuenta.</param>
+    /// <param name="solicitud">Datos personales, correo y contraseña de la cuenta.</param>
     [HttpPost("registro")]
     [AllowAnonymous]
     public async Task<IActionResult> Registro(RegistroSolicitud solicitud)
     {
-        var nombre = solicitud.Nombre.Trim();
-        var correo = solicitud.Correo.Trim().ToLower();
+        var error = Validaciones.ValidarPersona(
+            solicitud.Nombre, solicitud.Apellidos, solicitud.TipoIdentificacion,
+            solicitud.NumeroIdentificacion, solicitud.Direccion, solicitud.Telefono,
+            solicitud.Correo);
 
-        // El máximo coincide con la columna Nombre de seguridad.Usuarios.
-        if (nombre.Length < 3 || nombre.Length > 100)
+        if (error is not null)
         {
-            return BadRequest("Escriba su nombre completo (entre 3 y 100 caracteres).");
+            return BadRequest(error);
         }
 
-        // El máximo coincide con la columna Correo de seguridad.Usuarios.
-        if (correo.Length > 150 || !CorreoValido(correo))
-        {
-            return BadRequest("El correo no tiene un formato válido o supera los 150 caracteres.");
-        }
-
-        if (solicitud.Contrasena.Length < LongitudMinimaContrasena)
+        if (solicitud.Contrasena is null || solicitud.Contrasena.Length < LongitudMinimaContrasena)
         {
             return BadRequest($"La contraseña debe tener al menos {LongitudMinimaContrasena} caracteres.");
         }
 
-        var existe = await _contexto.Usuarios.AnyAsync(u => u.Correo.ToLower() == correo);
+        var correo = solicitud.Correo!.Trim().ToLower();
+        var numero = solicitud.NumeroIdentificacion!.Trim();
 
-        if (existe)
+        if (await _contexto.Usuarios.AnyAsync(u => u.Correo.ToLower() == correo))
         {
             return Conflict("Ya existe una cuenta con ese correo.");
         }
 
+        if (await _contexto.Usuarios.AnyAsync(u => u.NumeroIdentificacion == numero))
+        {
+            return Conflict("Ya existe una cuenta con esa cédula o RUC.");
+        }
+
+        // El teléfono es opcional, pero si se ingresa no puede repetirse.
+        var telefono = solicitud.Telefono?.Trim();
+
+        if (!string.IsNullOrEmpty(telefono)
+            && await _contexto.Usuarios.AnyAsync(u => u.Telefono == telefono))
+        {
+            return Conflict("Ya existe una cuenta con ese teléfono.");
+        }
+
         var usuario = new Usuario
         {
-            Nombre = nombre,
+            Nombre = solicitud.Nombre!.Trim(),
+            Apellidos = solicitud.Apellidos!.Trim(),
+            TipoIdentificacion = solicitud.TipoIdentificacion,
+            NumeroIdentificacion = numero,
+            Direccion = solicitud.Direccion!.Trim(),
+            Telefono = string.IsNullOrWhiteSpace(solicitud.Telefono) ? null : solicitud.Telefono.Trim(),
             Correo = correo,
             Rol = RolUsuario.CLI,
             Activo = true,
@@ -322,18 +344,5 @@ public class AuthController : ControllerBase
         await _contexto.SaveChangesAsync();
 
         return Ok(new { mensaje = "Contraseña actualizada. Ya puede iniciar sesión." });
-    }
-
-    /// <summary>Comprueba que el texto tenga formato de correo electrónico.</summary>
-    private static bool CorreoValido(string correo)
-    {
-        try
-        {
-            return new MailAddress(correo).Address == correo;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 }

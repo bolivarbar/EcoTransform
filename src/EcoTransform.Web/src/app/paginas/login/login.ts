@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { errorCampo } from '../../core/validaciones';
 import { ServicioAuth } from '../../core/servicio-auth';
 
 /** Qué formulario se muestra dentro de la misma pantalla. */
@@ -26,6 +27,29 @@ export class Login {
 
   /** Datos escritos en los formularios. */
   nombre = '';
+  apellidos = '';
+  tipoIdentificacion = 'CEDULA';
+  numeroIdentificacion = '';
+  direccion = '';
+  telefono = '';
+
+  /** Campo donde se intentó escribir algo que no es un número. */
+  readonly letraEn = signal('');
+
+  /** Borra al instante todo lo que no sea número. */
+  soloNumeros(evento: Event, campo: 'numeroIdentificacion' | 'telefono'): void {
+    const caja = evento.target as HTMLInputElement;
+    const limpio = caja.value.replace(/\D/g, '');
+    this.letraEn.set(limpio === caja.value ? '' : campo);
+    caja.value = limpio;
+    this[campo] = limpio;
+  }
+
+  /** Aviso que se muestra debajo de cada campo del registro. */
+  errorDe(campo: 'nombre' | 'apellidos' | 'numeroIdentificacion' | 'direccion' | 'telefono' | 'correo'): string {
+    if (this.letraEn() === campo) return 'Solo se permiten números.';
+    return errorCampo(campo, this[campo], this.tipoIdentificacion);
+  }
   correo = '';
   contrasena = '';
   confirmar = '';
@@ -68,6 +92,13 @@ export class Login {
     this.contrasena = '';
     this.confirmar = '';
     this.codigo = '';
+    this.nombre = '';
+    this.apellidos = '';
+    this.tipoIdentificacion = 'CEDULA';
+    this.numeroIdentificacion = '';
+    this.direccion = '';
+    this.telefono = '';
+    this.letraEn.set('');
     this.nuevaContrasena = '';
   }
 
@@ -102,8 +133,10 @@ export class Login {
   registrar(): void {
     this.error.set('');
 
-    if (!this.nombre.trim() || !this.correo.trim()) {
-      this.error.set('Escriba su nombre y su correo.');
+    const campos = ['nombre', 'apellidos', 'numeroIdentificacion', 'direccion', 'telefono', 'correo'] as const;
+
+    if (campos.some((campo) => this.errorDe(campo))) {
+      this.error.set('Revise los campos obligatorios y los avisos en rojo.');
       return;
     }
 
@@ -121,6 +154,11 @@ export class Login {
 
     this.auth.registrar({
       nombre: this.nombre,
+      apellidos: this.apellidos,
+      tipoIdentificacion: this.tipoIdentificacion,
+      numeroIdentificacion: this.numeroIdentificacion,
+      direccion: this.direccion,
+      telefono: this.telefono,
       correo: this.correo,
       contrasena: this.contrasena
     }).subscribe({

@@ -31,7 +31,7 @@
 
   <!-- Panel derecho: ingresar, crear cuenta y recuperar contraseña -->
   <section class="panel-formulario">
-    <div class="tarjeta-login">
+    <div class="tarjeta-login" [class.ancha]="modo() === 'registro'">
       <h2>{{ titulo }}</h2>
 
       @if (aviso()) {
@@ -82,32 +82,72 @@
         }
 
         @case ('registro') {
-          <form (ngSubmit)="registrar()" autocomplete="off">
-            <label for="nombre">Nombre completo</label>
-            <input id="nombre" name="nombre" [(ngModel)]="nombre" autocomplete="name" />
-
-            <label for="correo-r">Correo electrónico</label>
-            <input id="correo-r" name="correo" type="email" [(ngModel)]="correo"
-                   autocomplete="email" />
-
-            <label for="contrasena-r">Contraseña (mínimo 8 caracteres)</label>
-            <div class="campo-clave">
-              <input id="contrasena-r" name="contrasena" [type]="verContrasena() ? 'text' : 'password'"
-                     [(ngModel)]="contrasena" autocomplete="new-password" />
-              <button type="button" class="ojo" (click)="alternarContrasena()"
-                      [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" />@if (!verContrasena()) {<path d="M4 4l16 16" />}</svg>
-              </button>
-            </div>
-
-            <label for="confirmar-r">Repita la contraseña</label>
-            <div class="campo-clave">
-              <input id="confirmar-r" name="confirmar" [type]="verContrasena() ? 'text' : 'password'"
-                     [(ngModel)]="confirmar" autocomplete="new-password" />
-              <button type="button" class="ojo" (click)="alternarContrasena()"
-                      [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" />@if (!verContrasena()) {<path d="M4 4l16 16" />}</svg>
-              </button>
+          <form #frm="ngForm" (ngSubmit)="registrar()" autocomplete="off">
+            <div class="rejilla">
+              <div class="campo">
+                <label for="nombre">Nombres *</label>
+                <input id="nombre" name="nombre" #c_nombre="ngModel" maxlength="100" [(ngModel)]="nombre" />
+                @if ((c_nombre.dirty || c_nombre.touched || frm.submitted) && errorDe('nombre')) { <small class="error-campo">{{ errorDe('nombre') }}</small> }
+              </div>
+              <div class="campo">
+                <label for="apellidos">Apellidos *</label>
+                <input id="apellidos" name="apellidos" #c_apellidos="ngModel" maxlength="100" [(ngModel)]="apellidos" />
+                @if ((c_apellidos.dirty || c_apellidos.touched || frm.submitted) && errorDe('apellidos')) { <small class="error-campo">{{ errorDe('apellidos') }}</small> }
+              </div>
+              <div class="campo">
+                <label for="tipo">Tipo de identificación *</label>
+                <select id="tipo" name="tipoIdentificacion" [(ngModel)]="tipoIdentificacion">
+                  <option value="CEDULA">Cédula</option>
+                  <option value="RUC">RUC</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="numero">Número de {{ tipoIdentificacion === 'RUC' ? 'RUC' : 'cédula' }} *</label>
+                <input id="numero" name="numeroIdentificacion" #c_numero="ngModel" inputmode="numeric"
+                       (input)="soloNumeros($event, 'numeroIdentificacion')"
+                       [attr.maxlength]="tipoIdentificacion === 'RUC' ? 13 : 10" [(ngModel)]="numeroIdentificacion" />
+                @if ((c_numero.dirty || c_numero.touched || frm.submitted) && errorDe('numeroIdentificacion')) { <small class="error-campo">{{ errorDe('numeroIdentificacion') }}</small> }
+              </div>
+              <div class="campo">
+                <label for="direccion">Dirección de domicilio *</label>
+                <input id="direccion" name="direccion" #c_direccion="ngModel" maxlength="200" [(ngModel)]="direccion" />
+                @if ((c_direccion.dirty || c_direccion.touched || frm.submitted) && errorDe('direccion')) { <small class="error-campo">{{ errorDe('direccion') }}</small> }
+              </div>
+              <div class="campo">
+                <label for="telefono">Teléfono (opcional)</label>
+                <input id="telefono" name="telefono" #c_telefono="ngModel" inputmode="numeric" maxlength="10"
+                       (input)="soloNumeros($event, 'telefono')" [(ngModel)]="telefono" />
+                @if ((c_telefono.dirty || c_telefono.touched || frm.submitted) && errorDe('telefono')) { <small class="error-campo">{{ errorDe('telefono') }}</small> }
+              </div>
+              <div class="campo completo">
+                <label for="correo-r">Correo electrónico *</label>
+                <input id="correo-r" name="correo" type="email" #c_correo="ngModel" maxlength="150" [(ngModel)]="correo" autocomplete="email" />
+                @if ((c_correo.dirty || c_correo.touched || frm.submitted) && errorDe('correo')) { <small class="error-campo">{{ errorDe('correo') }}</small> }
+              </div>
+              <div class="campo">
+                <label for="contrasena-r">Contraseña * (mínimo 8)</label>
+                <div class="campo-clave">
+                  <input id="contrasena-r" name="contrasena" [type]="verContrasena() ? 'text' : 'password'"
+                         [(ngModel)]="contrasena" autocomplete="new-password" />
+                  <button type="button" class="ojo" (click)="alternarContrasena()"
+                          [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" />@if (!verContrasena()) {<path d="M4 4l16 16" />}</svg>
+                  </button>
+                </div>
+                @if (contrasena && contrasena.length < 8) { <small class="error-campo">Mínimo 8 caracteres.</small> }
+              </div>
+              <div class="campo">
+                <label for="confirmar-r">Repita la contraseña *</label>
+                <div class="campo-clave">
+                  <input id="confirmar-r" name="confirmar" [type]="verContrasena() ? 'text' : 'password'"
+                         [(ngModel)]="confirmar" autocomplete="new-password" />
+                  <button type="button" class="ojo" (click)="alternarContrasena()"
+                          [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" />@if (!verContrasena()) {<path d="M4 4l16 16" />}</svg>
+                  </button>
+                </div>
+                @if (confirmar && confirmar !== contrasena) { <small class="error-campo">Las contraseñas no coinciden.</small> }
+              </div>
             </div>
 
             <button type="submit" [disabled]="cargando()">

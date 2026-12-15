@@ -15,6 +15,11 @@ export interface RespuestaOlvide {
 
 /** Datos para crear una cuenta nueva. */
 export interface RegistroSolicitud {
+  apellidos: string;
+  tipoIdentificacion: string;
+  numeroIdentificacion: string;
+  direccion: string;
+  telefono: string;
   nombre: string;
   correo: string;
   contrasena: string;

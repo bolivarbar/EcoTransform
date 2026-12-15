@@ -3,16 +3,9 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  NOMBRES_ROL, NumeroRol, ServicioUsuarios, Usuario,
+  NOMBRES_ROL, NumeroRol, ServicioUsuarios, Usuario, UsuarioNuevo,
 } from '../../core/servicio-usuarios';
-
-/** Formulario de usuario: sirve para registrar y para editar. */
-interface FormularioUsuario {
-  nombre: string;
-  correo: string;
-  contrasena: string;
-  rol: NumeroRol;
-}
+import { errorCampo } from '../../core/validaciones';
 
 /** La API devuelve el rol como texto; para editar se necesita su número. */
 const NUMERO_POR_ROL: Record<string, NumeroRol> = {
@@ -40,29 +33,58 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
         }
 
         @if (mostrarFormulario()) {
-          <form class="tarjeta" (ngSubmit)="guardar()" autocomplete="off">
+          <form class="tarjeta" #frm="ngForm" (ngSubmit)="guardar()" autocomplete="off">
             <h2>{{ idEditando() === null ? 'Nuevo usuario' : 'Editar usuario' }}</h2>
+            <p>Los campos con * son obligatorios.</p>
 
-            <label>Nombre
-              <input name="nombre" [(ngModel)]="formulario.nombre" />
-            </label>
-            <label>Correo
-              <input name="correo" type="email" [(ngModel)]="formulario.correo" />
-            </label>
-            <label>
-              {{ idEditando() === null
-                ? 'Contraseña (mínimo 8 caracteres)'
-                : 'Nueva contraseña (déjala vacía para conservar la actual)' }}
-              <input name="contrasena" type="password" autocomplete="new-password"
-                     [(ngModel)]="formulario.contrasena" />
-            </label>
-            <label>Rol
-              <select name="rol" [(ngModel)]="formulario.rol">
-                @for (r of roles; track r) {
-                  <option [ngValue]="r">{{ nombresRol[r] }}</option>
-                }
-              </select>
-            </label>
+            <div class="campos">
+              <label>Nombres *
+                <input name="nombre" #c_nombre="ngModel" maxlength="100" [(ngModel)]="formulario.nombre" />
+                @if ((c_nombre.dirty || c_nombre.touched || frm.submitted) && errorDe('nombre')) { <small class="error-campo">{{ errorDe('nombre') }}</small> }
+              </label>
+              <label>Apellidos *
+                <input name="apellidos" #c_apellidos="ngModel" maxlength="100" [(ngModel)]="formulario.apellidos" />
+                @if ((c_apellidos.dirty || c_apellidos.touched || frm.submitted) && errorDe('apellidos')) { <small class="error-campo">{{ errorDe('apellidos') }}</small> }
+              </label>
+              <label>Tipo de identificación *
+                <select name="tipoIdentificacion" [(ngModel)]="formulario.tipoIdentificacion">
+                  <option value="CEDULA">Cédula</option>
+                  <option value="RUC">RUC</option>
+                </select>
+              </label>
+              <label>Número de {{ formulario.tipoIdentificacion === 'RUC' ? 'RUC' : 'cédula' }} *
+                <input name="numeroIdentificacion" #c_numeroIdentificacion="ngModel" (input)="soloNumeros($event, 'numeroIdentificacion')" inputmode="numeric"
+                       [attr.maxlength]="formulario.tipoIdentificacion === 'RUC' ? 13 : 10"
+                       [(ngModel)]="formulario.numeroIdentificacion" />
+                @if ((c_numeroIdentificacion.dirty || c_numeroIdentificacion.touched || frm.submitted) && errorDe('numeroIdentificacion')) { <small class="error-campo">{{ errorDe('numeroIdentificacion') }}</small> }
+              </label>
+              <label>Dirección de domicilio *
+                <input name="direccion" #c_direccion="ngModel" maxlength="200" [(ngModel)]="formulario.direccion" />
+                @if ((c_direccion.touched || frm.submitted) && errorDe('direccion')) { <small class="error-campo">{{ errorDe('direccion') }}</small> }
+              </label>
+              <label>Teléfono (opcional)
+                <input name="telefono" #c_telefono="ngModel" (input)="soloNumeros($event, 'telefono')" inputmode="numeric" maxlength="10" [(ngModel)]="formulario.telefono" />
+                @if ((c_telefono.dirty || c_telefono.touched || frm.submitted) && errorDe('telefono')) { <small class="error-campo">{{ errorDe('telefono') }}</small> }
+              </label>
+              <label>Correo *
+                <input name="correo" #c_correo="ngModel" type="email" maxlength="150" [(ngModel)]="formulario.correo" />
+                @if ((c_correo.dirty || c_correo.touched || frm.submitted) && errorDe('correo')) { <small class="error-campo">{{ errorDe('correo') }}</small> }
+              </label>
+              <label>Rol *
+                <select name="rol" [(ngModel)]="formulario.rol">
+                  @for (r of roles; track r) {
+                    <option [ngValue]="r">{{ nombresRol[r] }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                {{ idEditando() === null
+                  ? 'Contraseña * (mínimo 8 caracteres)'
+                  : 'Nueva contraseña (vacía = conservar la actual)' }}
+                <input name="contrasena" type="password" autocomplete="new-password"
+                       [(ngModel)]="formulario.contrasena" />
+              </label>
+            </div>
 
             <div class="acciones">
               <button type="submit" class="primario">Guardar</button>
@@ -76,6 +98,7 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
             <thead>
               <tr>
                 <th>Nombre</th>
+                <th>Identificación</th>
                 <th>Correo</th>
                 <th>Rol</th>
                 <th>Estado</th>
@@ -86,7 +109,8 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
             <tbody>
               @for (u of usuarios(); track u.id) {
                 <tr>
-                  <td class="nombre">{{ u.nombre }}</td>
+                  <td class="nombre">{{ u.nombre }} {{ u.apellidos }}</td>
+                  <td>{{ u.numeroIdentificacion || 'Sin registrar' }}</td>
                   <td>{{ u.correo }}</td>
                   <td><span class="etiqueta">{{ u.rol }}</span></td>
                   <td>
@@ -110,7 +134,7 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6">No hay usuarios para mostrar.</td>
+                  <td colspan="7">No hay usuarios para mostrar.</td>
                 </tr>
               }
             </tbody>
@@ -120,11 +144,28 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
       </div>
     </section>
   `,
-  styles: `
+    styles: `
     .nombre { font-weight: 700; }
+    .error-campo { color: #b71c1c; font-size: .85rem; }
     .botones { white-space: nowrap; }
+
+    /* Formulario: título arriba, campos en 3 columnas y botones a la derecha */
+    form.tarjeta { display: block; padding: 28px 32px; }
+    form.tarjeta h2 { margin: 0; }
+    form.tarjeta p {
+      margin: 6px 0 22px; padding-bottom: 14px; border-bottom: 1px solid #dce5dd; color: #5f6b62;
+    }
+    .campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; }
+    .campos label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+    .campos input, .campos select { width: 100%; max-width: none; box-sizing: border-box; margin: 0; }
+    .acciones {
+      display: flex; justify-content: flex-end; gap: 10px;
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid #dce5dd;
+    }
+    @media (max-width: 1100px) { .campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 700px) { .campos { grid-template-columns: 1fr; } }
   `,
-})
+  })
 export class Usuarios {
   private readonly servicio = inject(ServicioUsuarios);
 
@@ -141,7 +182,43 @@ export class Usuarios {
   // Id del usuario que se está editando (null = se está registrando uno nuevo).
   readonly idEditando = signal<number | null>(null);
 
-  formulario: FormularioUsuario = this.formularioVacio();
+  formulario: UsuarioNuevo = this.formularioVacio();
+
+  /** Campo donde se intentó escribir algo que no es un número. */
+  readonly letraEn = signal('');
+
+  /** Borra al instante todo lo que no sea número. */
+  soloNumeros(evento: Event, campo: 'numeroIdentificacion' | 'telefono'): void {
+    const caja = evento.target as HTMLInputElement;
+    const limpio = caja.value.replace(/\D/g, '');
+    this.letraEn.set(limpio === caja.value ? '' : campo);
+    caja.value = limpio;
+    this.formulario[campo] = limpio;
+  }
+
+  /** Aviso que se muestra debajo de cada campo. */
+  errorDe(campo: keyof UsuarioNuevo): string {
+    if (this.letraEn() === campo) return 'Solo se permiten números.';
+    return errorCampo(campo, String(this.formulario[campo] ?? ''), this.formulario.tipoIdentificacion) || this.repetido(campo);
+  }
+
+  /** Aviso si otro usuario ya tiene esa identificación, teléfono o correo. */
+  private repetido(campo: keyof UsuarioNuevo): string {
+    if (campo !== 'numeroIdentificacion' && campo !== 'telefono' && campo !== 'correo') return '';
+
+    const valor = String(this.formulario[campo] ?? '').trim().toLowerCase();
+    if (!valor) return '';
+
+    // No se compara con el mismo usuario que se está editando.
+    const existe = this.usuarios().some(
+      (u) => u.id !== this.idEditando() && String(u[campo] ?? '').trim().toLowerCase() === valor,
+    );
+    if (!existe) return '';
+
+    if (campo === 'telefono') return 'Ya existe un usuario con ese teléfono.';
+    if (campo === 'correo') return 'Ya existe un usuario con ese correo.';
+    return 'Ya existe un usuario con esa cédula o RUC.';
+  }
 
   constructor() {
     this.cargar();
@@ -168,6 +245,11 @@ export class Usuarios {
   editar(usuario: Usuario): void {
     this.formulario = {
       nombre: usuario.nombre,
+      apellidos: usuario.apellidos ?? '',
+      tipoIdentificacion: usuario.tipoIdentificacion ?? 'CEDULA',
+      numeroIdentificacion: usuario.numeroIdentificacion ?? '',
+      direccion: usuario.direccion ?? '',
+      telefono: usuario.telefono ?? '',
       correo: usuario.correo,
       contrasena: '',
       rol: NUMERO_POR_ROL[usuario.rol] ?? 2,
@@ -181,6 +263,7 @@ export class Usuarios {
   /** Cierra el formulario sin guardar. */
   cancelar(): void {
     this.mostrarFormulario.set(false);
+    this.letraEn.set('');
     this.idEditando.set(null);
     this.error.set('');
   }
@@ -190,8 +273,13 @@ export class Usuarios {
     const f = this.formulario;
     const id = this.idEditando();
 
-    if (!f.nombre.trim() || !f.correo.trim()) {
-      this.error.set('Completa el nombre y el correo.');
+    this.error.set('');
+    this.aviso.set('');
+
+    const obligatorios = [f.nombre, f.apellidos, f.numeroIdentificacion, f.direccion, f.correo];
+
+    if (obligatorios.some((campo) => !campo.trim())) {
+      this.error.set('Complete todos los campos obligatorios.');
       return;
     }
 
@@ -219,12 +307,7 @@ export class Usuarios {
       return;
     }
 
-    this.servicio.editar(id, {
-      nombre: f.nombre,
-      correo: f.correo,
-      rol: f.rol,
-      contrasena: f.contrasena || undefined,
-    }).subscribe({
+    this.servicio.editar(id, { ...f, contrasena: f.contrasena || undefined }).subscribe({
       next: (usuario) => {
         this.cancelar();
         this.aviso.set(`Usuario ${usuario.correo} actualizado.`);
@@ -285,12 +368,12 @@ export class Usuarios {
   /** Traduce el error de la API a un mensaje en pantalla. */
   private mostrarError(e: HttpErrorResponse): void {
     if (e.status === 403) {
-      this.error.set('No tienes permiso para esta operación.');
+      this.error.set('No tiene permiso para esta operación.');
     } else if (typeof e.error === 'string') {
       // La API envía el texto del problema en algunos 400 y en los 409.
       this.error.set(e.error);
     } else if (e.error?.errors) {
-      // Errores de validación del DTO (por ejemplo, correo mal escrito).
+      // Errores de validación del DTO.
       this.error.set(Object.values(e.error.errors).flat().join(' '));
     } else {
       this.error.set('No se pudo completar la operación.');
@@ -298,7 +381,10 @@ export class Usuarios {
   }
 
   /** Valores iniciales del formulario (rol REC por defecto). */
-  private formularioVacio(): FormularioUsuario {
-    return { nombre: '', correo: '', contrasena: '', rol: 2 };
+  private formularioVacio(): UsuarioNuevo {
+    return {
+      nombre: '', apellidos: '', tipoIdentificacion: 'CEDULA', numeroIdentificacion: '',
+      direccion: '', telefono: '', correo: '', contrasena: '', rol: 2,
+    };
   }
 }

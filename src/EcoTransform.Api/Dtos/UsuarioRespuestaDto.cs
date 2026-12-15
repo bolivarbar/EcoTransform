@@ -9,8 +9,23 @@ public class UsuarioRespuestaDto
     /// <summary>Identificador único del usuario.</summary>
     public int Id { get; set; }
 
-    /// <summary>Nombre completo del usuario.</summary>
+    /// <summary>Nombres del usuario.</summary>
     public string Nombre { get; set; } = string.Empty;
+
+    /// <summary>Apellidos del usuario.</summary>
+    public string? Apellidos { get; set; }
+
+    /// <summary>Tipo de identificación: CEDULA o RUC.</summary>
+    public string? TipoIdentificacion { get; set; }
+
+    /// <summary>Número de cédula o RUC.</summary>
+    public string? NumeroIdentificacion { get; set; }
+
+    /// <summary>Dirección de domicilio.</summary>
+    public string? Direccion { get; set; }
+
+    /// <summary>Teléfono de contacto.</summary>
+    public string? Telefono { get; set; }
 
     /// <summary>Correo electrónico del usuario.</summary>
     public string Correo { get; set; } = string.Empty;

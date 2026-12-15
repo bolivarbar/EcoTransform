@@ -9,8 +9,23 @@ public class Usuario
     /// <summary>Identificador único del usuario.</summary>
     public int Id { get; set; }
 
-    /// <summary>Nombre completo del usuario.</summary>
+    /// <summary>Nombres del usuario.</summary>
     public string Nombre { get; set; } = string.Empty;
+
+    /// <summary>Apellidos del usuario (null en cuentas antiguas).</summary>
+    public string? Apellidos { get; set; }
+
+    /// <summary>Tipo de identificación: CEDULA o RUC (null en cuentas antiguas).</summary>
+    public string? TipoIdentificacion { get; set; }
+
+    /// <summary>Número de cédula o RUC; no puede repetirse.</summary>
+    public string? NumeroIdentificacion { get; set; }
+
+    /// <summary>Dirección de domicilio (null en cuentas antiguas).</summary>
+    public string? Direccion { get; set; }
+
+    /// <summary>Teléfono de contacto; es opcional.</summary>
+    public string? Telefono { get; set; }
 
     /// <summary>Correo electrónico; es único y se usa como nombre de acceso.</summary>
     public string Correo { get; set; } = string.Empty;
