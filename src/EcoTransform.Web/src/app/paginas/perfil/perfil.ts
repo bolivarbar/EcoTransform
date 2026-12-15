@@ -180,7 +180,11 @@ const validarNumero: ValidatorFn = (c) => {
                          [attr.maxlength]="maximoIdentificacion()"
                          (input)="soloNumeros('numeroIdentificacion', $event, maximoIdentificacion())"
                          (blur)="rechazo.set(null)" />
-                  @if (aviso('numeroIdentificacion'); as m) { <small class="aviso">{{ m }}</small> }
+                  @if (formulario.controls.numeroIdentificacion.disabled) {
+                    <small class="nota">La cédula o el RUC no se puede modificar.</small>
+                  } @else if (aviso('numeroIdentificacion'); as m) {
+                    <small class="aviso">{{ m }}</small>
+                  }
                 </div>
                 <div class="dato">
                   <span>Teléfono (opcional)</span>
@@ -231,7 +235,11 @@ const validarNumero: ValidatorFn = (c) => {
       width: 100%; box-sizing: border-box; padding: 8px 10px;
       border: 1px solid #c5d0c7; border-radius: 0; background: #fff; font: inherit;
     }
+    .dato input:disabled, .dato select:disabled {
+      background: #f3f6f4; color: #5f6b62; cursor: not-allowed;
+    }
     .aviso { display: block; margin-top: 4px; color: #b3261e; font-size: .8rem; }
+    .nota { display: block; margin-top: 4px; color: #5f6b62; font-size: .78rem; }
     .acciones { grid-column: 1 / -1; display: flex; gap: 12px; }
     .boton {
       padding: 9px 18px; border: 1px solid #2f6b45; border-radius: 0; background: #2f6b45;
@@ -331,7 +339,7 @@ export class Perfil {
 
     const control = this.formulario.controls[campo];
 
-    if (!control.touched || control.valid) return '';
+    if (control.disabled || !control.touched || control.valid) return '';
 
     switch (campo) {
       case 'nombre':
@@ -379,15 +387,33 @@ export class Perfil {
     const p = this.perfil();
     if (!p) return;
 
+    const numero = p.numeroIdentificacion?.trim() ?? '';
+    const tipo = p.tipoIdentificacion?.trim()
+      || (numero.length === 13 ? 'RUC' : numero.length === 10 ? 'CEDULA' : '');
+
     this.formulario.reset({
       nombre: p.nombre,
       apellidos: p.apellidos ?? '',
-      tipoIdentificacion: p.tipoIdentificacion ?? '',
-      numeroIdentificacion: p.numeroIdentificacion ?? '',
+      tipoIdentificacion: tipo,
+      numeroIdentificacion: numero,
       direccion: p.direccion ?? '',
       telefono: p.telefono ?? '',
       correo: p.correo,
     }, { emitEvent: false });
+
+    // Si la cuenta ya tiene cédula o RUC registrado, no puede editarse desde el perfil.
+    if (numero) {
+      this.formulario.controls.numeroIdentificacion.disable({ emitEvent: false });
+      if (tipo) {
+        this.formulario.controls.tipoIdentificacion.disable({ emitEvent: false });
+      } else {
+        this.formulario.controls.tipoIdentificacion.enable({ emitEvent: false });
+      }
+    } else {
+      this.formulario.controls.tipoIdentificacion.enable({ emitEvent: false });
+      this.formulario.controls.numeroIdentificacion.enable({ emitEvent: false });
+    }
+
     this.fotoNueva.set(null);
     this.rechazo.set(null);
     this.error.set('');

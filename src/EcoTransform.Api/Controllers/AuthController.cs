@@ -441,8 +441,9 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Permite al usuario modificar sus propios datos: nombres, apellidos, identificación,
-    /// dirección, teléfono, correo y foto. El rol no se puede cambiar aquí.
+    /// Permite al usuario modificar sus propios datos: nombres, apellidos,
+    /// dirección, teléfono, correo y foto. La cédula/RUC (si ya está registrada)
+    /// y el rol no se pueden cambiar aquí.
     /// </summary>
     /// <param name="solicitud">Datos nuevos del perfil.</param>
     [HttpPut("perfil")]
@@ -463,10 +464,33 @@ public class AuthController : ControllerBase
             return NotFound();
         }
 
+        // Si ya tiene cédula o RUC registrado, no puede cambiarlo desde su perfil.
+        var tieneIdentificacion = !string.IsNullOrWhiteSpace(u.NumeroIdentificacion);
+
+        if (tieneIdentificacion)
+        {
+            var numeroEnviado = solicitud.NumeroIdentificacion?.Trim();
+            var tipoEnviado = solicitud.TipoIdentificacion?.Trim();
+
+            if (!string.Equals(numeroEnviado, u.NumeroIdentificacion, StringComparison.Ordinal)
+                || (!string.IsNullOrWhiteSpace(u.TipoIdentificacion)
+                    && !string.Equals(tipoEnviado, u.TipoIdentificacion, StringComparison.Ordinal)))
+            {
+                return BadRequest("La cédula o el RUC no se puede modificar.");
+            }
+        }
+
+        var tipoEfectivo = !string.IsNullOrWhiteSpace(u.TipoIdentificacion)
+            ? u.TipoIdentificacion
+            : solicitud.TipoIdentificacion;
+        var numeroEfectivo = tieneIdentificacion
+            ? u.NumeroIdentificacion
+            : solicitud.NumeroIdentificacion;
+
         // Se reutilizan las mismas reglas del registro.
         var error = Validaciones.ValidarPersona(
-            solicitud.Nombre, solicitud.Apellidos, solicitud.TipoIdentificacion,
-            solicitud.NumeroIdentificacion, solicitud.Direccion, solicitud.Telefono,
+            solicitud.Nombre, solicitud.Apellidos, tipoEfectivo,
+            numeroEfectivo, solicitud.Direccion, solicitud.Telefono,
             solicitud.Correo);
 
         if (error is not null)
@@ -475,7 +499,7 @@ public class AuthController : ControllerBase
         }
 
         var correo = solicitud.Correo!.Trim().ToLower();
-        var numero = solicitud.NumeroIdentificacion!.Trim();
+        var numero = numeroEfectivo!.Trim();
         var telefono = solicitud.Telefono?.Trim();
 
         // El correo, la cédula o RUC y el teléfono no pueden ser de otra cuenta.
@@ -484,7 +508,8 @@ public class AuthController : ControllerBase
             return Conflict("Ya existe una cuenta con ese correo.");
         }
 
-        if (await _contexto.Usuarios.AnyAsync(x => x.Id != u.Id && x.NumeroIdentificacion == numero))
+        if (!tieneIdentificacion
+            && await _contexto.Usuarios.AnyAsync(x => x.Id != u.Id && x.NumeroIdentificacion == numero))
         {
             return Conflict("Ya existe una cuenta con esa cédula o RUC.");
         }
@@ -518,8 +543,14 @@ public class AuthController : ControllerBase
 
         u.Nombre = solicitud.Nombre!.Trim();
         u.Apellidos = solicitud.Apellidos!.Trim();
-        u.TipoIdentificacion = solicitud.TipoIdentificacion;
-        u.NumeroIdentificacion = numero;
+        if (!tieneIdentificacion)
+        {
+            u.NumeroIdentificacion = numero;
+        }
+        if (string.IsNullOrWhiteSpace(u.TipoIdentificacion))
+        {
+            u.TipoIdentificacion = tipoEfectivo;
+        }
         u.Direccion = solicitud.Direccion!.Trim();
         u.Telefono = string.IsNullOrEmpty(telefono) ? null : telefono;
         u.Correo = correo;
