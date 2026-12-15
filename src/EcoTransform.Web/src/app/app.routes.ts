@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+﻿import { Routes } from '@angular/router';
 import { Login } from './paginas/login/login';
 import { Inicio } from './paginas/inicio/inicio';
 import { Proveedores } from './paginas/proveedores/proveedores';
@@ -7,6 +7,7 @@ import { Productos } from './paginas/productos/productos';
 import { Lotes } from './paginas/lotes/lotes';
 import { Usuarios } from './paginas/usuarios/usuarios';
 import { guardAuth } from './core/guard-auth';
+import { Perfil } from './paginas/perfil/perfil';
 
 /**
  * Rutas de la aplicación.
@@ -34,6 +35,9 @@ export const routes: Routes = [
   // Lotes: consultan ADM, REC, ING y GES; los botones de registrar
   // y clasificar se muestran solo a ADM y REC.
   { path: 'lotes', component: Lotes, canActivate: [guardAuth('ADM', 'REC', 'ING', 'GES')] },
+
+  // Perfil propio: cualquier usuario con sesión.
+  { path: 'perfil', component: Perfil, canActivate: [guardAuth()] },
 
   // Usuarios: solo ADM.
   { path: 'usuarios', component: Usuarios, canActivate: [guardAuth('ADM')] },

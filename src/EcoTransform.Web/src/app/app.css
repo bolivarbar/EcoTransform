@@ -1,4 +1,4 @@
-/* Estilos del layout principal: menú lateral izquierdo y área de contenido. */
+﻿/* Estilos del layout principal: menú lateral izquierdo y área de contenido. */
 
 .estructura {
   display: flex;
@@ -143,4 +143,37 @@
 .aviso-botones .confirmar {
   background: #2e7d32;
   color: #ffffff;
+}
+/* Acceso al perfil: icono circular con la inicial del usuario. */
+.usuario .perfil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.usuario .perfil:hover,
+.usuario .perfil.activo {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.usuario .perfil .avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50% !important;
+  background: #a5d6a7;
+  color: #123d1c;
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.perfil small {
+  display: block;
+  color: #c8e6c9;
 }

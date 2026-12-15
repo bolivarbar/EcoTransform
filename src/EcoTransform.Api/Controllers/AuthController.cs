@@ -400,4 +400,30 @@ public class AuthController : ControllerBase
 
         return Ok(new { mensaje = "Contraseña creada." });
     }
+
+    /// <summary>Datos de la cuenta que inició sesión (sin contraseña).</summary>
+    [HttpGet("perfil")]
+    [Authorize]
+    public async Task<IActionResult> Perfil()
+    {
+        var idTexto = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(idTexto, out var id))
+        {
+            return Unauthorized();
+        }
+
+        var u = await _contexto.Usuarios.FindAsync(id);
+
+        if (u is null || !u.Activo)
+        {
+            return NotFound();
+        }
+
+        return Ok(new
+        {
+            u.Nombre, u.Apellidos, u.TipoIdentificacion, u.NumeroIdentificacion,
+            u.Direccion, u.Telefono, u.Correo, Rol = u.Rol.ToString(), u.FechaRegistro
+        });
+    }
 }

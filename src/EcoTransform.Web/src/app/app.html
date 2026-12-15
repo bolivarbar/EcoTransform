@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   Layout principal de la aplicación.
   - Con sesión iniciada: muestra el menú lateral izquierdo, con submenús según
     el rol, el nombre del usuario y el botón de cerrar sesión.
@@ -43,7 +43,12 @@
     </nav>
 
     <div class="usuario">
-      <span>{{ auth.sesion()?.nombre }} ({{ auth.sesion()?.rol }})</span>
+      @if (auth.sesion(); as s) {
+      <a class="perfil" routerLink="/perfil" routerLinkActive="activo" title="Ver mi perfil">
+        <span class="avatar">{{ s.nombre.charAt(0).toUpperCase() }}</span>
+        <span>{{ s.nombre }} ({{ s.rol }})<small>Ver mi perfil</small></span>
+      </a>
+      }
       <button type="button" (click)="pedirSalida()">Cerrar sesión</button>
     </div>
   </aside>
