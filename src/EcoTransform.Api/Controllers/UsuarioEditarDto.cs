@@ -38,6 +38,6 @@ public class UsuarioEditarDto
     public RolUsuario Rol { get; set; }
 
     /// <summary>Contraseña nueva (opcional).</summary>
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 100 caracteres.")]
+    [RegularExpression(@"^[0-9]{6}$", ErrorMessage = "La clave temporal debe tener exactamente 6 dígitos.")]
     public string? Contrasena { get; set; }
 }

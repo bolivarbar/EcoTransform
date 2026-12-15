@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+﻿import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -6,7 +6,7 @@ import { errorCampo } from '../../core/validaciones';
 import { ServicioAuth } from '../../core/servicio-auth';
 
 /** Qué formulario se muestra dentro de la misma pantalla. */
-type Modo = 'login' | 'registro' | 'olvide' | 'restablecer';
+type Modo = 'login' | 'registro' | 'olvide' | 'restablecer' | 'cambiar';
 
 /**
  * Pantalla de acceso: inicio de sesión, registro de cuenta nueva y recuperación
@@ -67,11 +67,19 @@ export class Login {
   /** Código de recuperación mostrado en pantalla (solo en desarrollo, sin servidor de correo). */
   readonly codigoDemo = signal('');
 
+  /** Si quedó pendiente crear la contraseña, se muestra ese formulario. */
+  constructor() {
+    if (this.auth.autenticado() && this.auth.sesion()?.debeCambiarContrasena) {
+      this.modo.set('cambiar');
+    }
+  }
+
   /** Título del formulario actual. */
   get titulo(): string {
     switch (this.modo()) {
       case 'registro': return 'Crear una cuenta';
       case 'olvide': return 'Recuperar contraseña';
+      case 'cambiar': return 'Crear su contraseña';
       case 'restablecer': return 'Nueva contraseña';
       default: return 'Iniciar sesión';
     }
@@ -117,7 +125,11 @@ export class Login {
     this.auth.iniciarSesion({ correo: this.correo, contrasena: this.contrasena }).subscribe({
       next: () => {
         this.cargando.set(false);
-        this.router.navigate(['/inicio']);
+        if (this.auth.sesion()?.debeCambiarContrasena) {
+          this.cambiarModo('cambiar');
+        } else {
+          this.router.navigate(['/inicio']);
+        }
       },
       error: (e: HttpErrorResponse) => {
         this.cargando.set(false);
@@ -239,6 +251,40 @@ export class Login {
         this.error.set(this.mensajeError(e));
       }
     });
+  }
+
+  /** Guarda la contraseña definitiva y entra al sistema. */
+  crearContrasena(): void {
+    this.error.set('');
+
+    if (this.nuevaContrasena.length < 8) {
+      this.error.set('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+
+    if (this.nuevaContrasena !== this.confirmar) {
+      this.error.set('Las contraseñas no coinciden.');
+      return;
+    }
+
+    this.cargando.set(true);
+
+    this.auth.cambiarContrasena(this.nuevaContrasena).subscribe({
+      next: () => {
+        this.cargando.set(false);
+        this.router.navigate(['/inicio']);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.cargando.set(false);
+        this.error.set(this.mensajeError(e));
+      }
+    });
+  }
+
+  /** Abandona el cambio de clave y cierra la sesión. */
+  salir(): void {
+    this.auth.cerrarSesion();
+    this.cambiarModo('login');
   }
 
   /** Traduce el error de la API a un mensaje para el usuario. */

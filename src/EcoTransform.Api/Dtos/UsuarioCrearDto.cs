@@ -36,7 +36,7 @@ public class UsuarioCrearDto
 
     /// <summary>Contraseña en texto plano; se convierte en hash antes de guardarse.</summary>
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
-    [MinLength(8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
+    [RegularExpression(@"^[0-9]{6}$", ErrorMessage = "La clave temporal debe tener exactamente 6 dígitos.")]
     public string Contrasena { get; set; } = string.Empty;
 
     /// <summary>Rol que tendrá el usuario (ADM, REC, ING, GES o CLI).</summary>

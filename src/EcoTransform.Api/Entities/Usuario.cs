@@ -47,6 +47,9 @@ public class Usuario
     /// <summary>Intentos de inicio de sesión fallidos consecutivos.</summary>
     public int IntentosFallidos { get; set; }
 
+    /// <summary>Indica que entró con clave temporal y debe crear su contraseña.</summary>
+    public bool DebeCambiarContrasena { get; set; }
+
     /// <summary>Fecha y hora (UTC) hasta la que la cuenta está bloqueada; null si no lo está.</summary>
     public DateTime? BloqueadoHasta { get; set; }
 }

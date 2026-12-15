@@ -23,4 +23,7 @@ public class LoginRespuestaDto
 
     /// <summary>Rol del usuario (ADM, REC, ING, GES o CLI), usado por el cliente para mostrar u ocultar opciones.</summary>
     public string Rol { get; set; } = string.Empty;
+
+    /// <summary>Indica que entró con clave temporal y debe crear su contraseña.</summary>
+    public bool DebeCambiarContrasena { get; set; }
 }

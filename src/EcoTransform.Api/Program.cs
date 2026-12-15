@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using EcoTransform.Api.Data;
 using EcoTransform.Api.Services;
@@ -118,6 +118,26 @@ app.UseHttpsRedirection();
 app.UseCors("PermitirAngular");
 
 app.UseAuthentication();
+
+// Con clave temporal solo se permite api/auth hasta que el usuario cree su contraseña.
+app.Use(async (contexto, siguiente) =>
+{
+    var idTexto = contexto.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+    if (int.TryParse(idTexto, out var id) && !contexto.Request.Path.StartsWithSegments("/api/auth"))
+    {
+        var db = contexto.RequestServices.GetRequiredService<EcoTransformDbContext>();
+
+        if (await db.Usuarios.AnyAsync(u => u.Id == id && u.DebeCambiarContrasena))
+        {
+            contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await contexto.Response.WriteAsJsonAsync(new { mensaje = "Debe crear su contraseña antes de continuar." });
+            return;
+        }
+    }
+
+    await siguiente(contexto);
+});
 
 app.UseAuthorization();
 

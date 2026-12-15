@@ -128,6 +128,7 @@ public class UsuariosController : ControllerBase
             Correo = correo,
             Rol = solicitud.Rol,
             Activo = true,
+            DebeCambiarContrasena = true,
             FechaRegistro = DateTime.UtcNow
         };
 
@@ -223,6 +224,12 @@ public class UsuariosController : ControllerBase
             return Conflict("Ya existe otro usuario con ese teléfono.");
         }
 
+        // La clave temporal es para otros usuarios, no para la propia cuenta.
+        if (!string.IsNullOrWhiteSpace(solicitud.Contrasena) && IdActual() == usuario.Id.ToString())
+        {
+            return BadRequest("Para cambiar su propia contraseña use la opción de contraseña olvidada.");
+        }
+
         if (solicitud.Rol != RolUsuario.ADM)
         {
             if (await EsUltimoAdministrador(usuario))
@@ -250,6 +257,10 @@ public class UsuariosController : ControllerBase
         if (!string.IsNullOrWhiteSpace(solicitud.Contrasena))
         {
             usuario.ContrasenaHash = _hasher.HashPassword(usuario, solicitud.Contrasena);
+            // La clave puesta por el administrador es temporal y reinicia los intentos.
+            usuario.DebeCambiarContrasena = true;
+            usuario.IntentosFallidos = 0;
+            usuario.BloqueadoHasta = null;
         }
 
         await _contexto.SaveChangesAsync();

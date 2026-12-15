@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+﻿import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { ServicioAuth } from './servicio-auth';
 import { RolUsuario } from './modelos';
@@ -23,6 +23,10 @@ export function guardAuth(...rolesPermitidos: RolUsuario[]): CanActivateFn {
     if (!auth.autenticado()) {
       // Si había una sesión vencida, se borra para no dejar datos obsoletos.
       auth.cerrarSesion();
+      return router.createUrlTree(['/login']);
+    }
+
+    if (auth.sesion()?.debeCambiarContrasena) {
       return router.createUrlTree(['/login']);
     }
 

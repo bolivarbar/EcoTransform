@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+﻿import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -79,10 +79,11 @@ const NUMERO_POR_ROL: Record<string, NumeroRol> = {
               </label>
               <label>
                 {{ idEditando() === null
-                  ? 'Contraseña * (mínimo 8 caracteres)'
-                  : 'Nueva contraseña (vacía = conservar la actual)' }}
-                <input name="contrasena" type="password" autocomplete="new-password"
+                  ? 'Clave temporal * (6 dígitos)'
+                  : 'Nueva clave temporal (vacía = conservar)' }}
+                <input name="contrasena" type="text" inputmode="numeric" maxlength="6" autocomplete="off" (input)="soloNumeros($event, 'contrasena')"
                        [(ngModel)]="formulario.contrasena" />
+                @if (formulario.contrasena && formulario.contrasena.length < 6) { <small class="error-campo">Deben ser 6 dígitos.</small> }
               </label>
             </div>
 
@@ -188,7 +189,7 @@ export class Usuarios {
   readonly letraEn = signal('');
 
   /** Borra al instante todo lo que no sea número. */
-  soloNumeros(evento: Event, campo: 'numeroIdentificacion' | 'telefono'): void {
+  soloNumeros(evento: Event, campo: 'numeroIdentificacion' | 'telefono' | 'contrasena'): void {
     const caja = evento.target as HTMLInputElement;
     const limpio = caja.value.replace(/\D/g, '');
     this.letraEn.set(limpio === caja.value ? '' : campo);
@@ -285,8 +286,8 @@ export class Usuarios {
 
     if (id === null) {
       // Registro: la contraseña es obligatoria.
-      if (f.contrasena.length < 8) {
-        this.error.set('La contraseña debe tener al menos 8 caracteres.');
+      if (!/^\d{6}$/.test(f.contrasena)) {
+        this.error.set('La clave temporal debe tener 6 dígitos.');
         return;
       }
 
@@ -302,8 +303,8 @@ export class Usuarios {
     }
 
     // Edición: la contraseña es opcional, pero si se escribe debe ser válida.
-    if (f.contrasena && f.contrasena.length < 8) {
-      this.error.set('La nueva contraseña debe tener al menos 8 caracteres.');
+    if (f.contrasena && !/^\d{6}$/.test(f.contrasena)) {
+      this.error.set('La clave temporal debe tener 6 dígitos.');
       return;
     }
 

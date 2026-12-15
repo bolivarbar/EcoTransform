@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+﻿import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { LoginRespuesta, LoginSolicitud, RolUsuario } from './modelos';
@@ -79,6 +79,19 @@ export class ServicioAuth {
   /** Cambia la contraseña usando el código recibido. */
   restablecerContrasena(datos: RestablecerSolicitud): Observable<{ mensaje: string }> {
     return this.http.post<{ mensaje: string }>(`${URL_API}/auth/restablecer-contrasena`, datos);
+  }
+
+  /** Reemplaza la clave temporal por la contraseña definitiva. */
+  cambiarContrasena(nuevaContrasena: string): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(`${URL_API}/auth/cambiar-contrasena`, { nuevaContrasena }).pipe(
+      tap(() => {
+        const actual = this._sesion();
+        if (!actual) return;
+        const nueva = { ...actual, debeCambiarContrasena: false };
+        sessionStorage.setItem(this.claveUsuario, JSON.stringify(nueva));
+        this._sesion.set(nueva);
+      })
+    );
   }
 
   /** Cierra la sesión: borra el token y los datos del usuario. */

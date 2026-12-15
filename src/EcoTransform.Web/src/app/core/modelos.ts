@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Modelos de datos compartidos por la aplicación Angular.
  * Reflejan los DTOs que devuelve la API de EcoTransform.
  */
@@ -20,4 +20,5 @@ export interface LoginRespuesta {
   nombre: string;
   correo: string;
   rol: RolUsuario;
+  debeCambiarContrasena?: boolean;
 }

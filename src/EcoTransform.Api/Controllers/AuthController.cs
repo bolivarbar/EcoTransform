@@ -21,6 +21,9 @@ public record RegistroSolicitud(
     string? Correo,
     string? Contrasena);
 
+/// <summary>Contraseña definitiva que reemplaza a la clave temporal.</summary>
+public record CambiarContrasenaSolicitud(string NuevaContrasena);
+
 /// <summary>Datos para pedir un código de recuperación de contraseña.</summary>
 public record OlvideContrasenaSolicitud(string Correo);
 
@@ -39,6 +42,8 @@ public class AuthController : ControllerBase
     private const int MinutosValidezCodigo = 15;
     private const int MaximoIntentos = 5;
     private const int LongitudMinimaContrasena = 8;
+    private const string MensajeClaveAnulada =
+        "La clave temporal fue anulada. Pida otra al administrador.";
 
     // La cuenta se bloquea 15 minutos tras 3 contraseñas incorrectas seguidas.
     private const int MaximoFallosLogin = 3;
@@ -94,6 +99,12 @@ public class AuthController : ControllerBase
             return StatusCode(StatusCodes.Status423Locked, MensajeBloqueo);
         }
 
+        // Clave temporal anulada: solo el administrador puede generar otra.
+        if (usuario.DebeCambiarContrasena && usuario.ContrasenaHash == string.Empty)
+        {
+            return StatusCode(StatusCodes.Status423Locked, MensajeClaveAnulada);
+        }
+
         // Se compara la contraseña ingresada contra el hash guardado.
         var resultado = _hasher.VerifyHashedPassword(
             usuario, usuario.ContrasenaHash, solicitud.Contrasena);
@@ -101,6 +112,15 @@ public class AuthController : ControllerBase
         if (resultado == PasswordVerificationResult.Failed)
         {
             usuario.IntentosFallidos++;
+
+            // La clave temporal se anula al tercer intento fallido.
+            if (usuario.DebeCambiarContrasena && usuario.IntentosFallidos >= MaximoFallosLogin)
+            {
+                usuario.ContrasenaHash = string.Empty;
+                usuario.IntentosFallidos = 0;
+                await _contexto.SaveChangesAsync();
+                return StatusCode(StatusCodes.Status423Locked, MensajeClaveAnulada);
+            }
 
             if (usuario.IntentosFallidos >= MaximoFallosLogin)
             {
@@ -135,7 +155,8 @@ public class AuthController : ControllerBase
             UsuarioId = usuario.Id,
             Nombre = usuario.Nombre,
             Correo = usuario.Correo,
-            Rol = usuario.Rol.ToString()
+            Rol = usuario.Rol.ToString(),
+            DebeCambiarContrasena = usuario.DebeCambiarContrasena
         });
     }
 
@@ -340,9 +361,43 @@ public class AuthController : ControllerBase
         }
 
         usuario.ContrasenaHash = _hasher.HashPassword(usuario, solicitud.NuevaContrasena);
+        usuario.DebeCambiarContrasena = false;
+        usuario.IntentosFallidos = 0;
         token.Usado = true;
         await _contexto.SaveChangesAsync();
 
         return Ok(new { mensaje = "Contraseña actualizada. Ya puede iniciar sesión." });
+    }
+
+    /// <summary>Cambia la clave temporal por la contraseña definitiva del usuario.</summary>
+    [HttpPost("cambiar-contrasena")]
+    [Authorize]
+    public async Task<IActionResult> CambiarContrasena(CambiarContrasenaSolicitud solicitud)
+    {
+        if (solicitud.NuevaContrasena is null || solicitud.NuevaContrasena.Length < LongitudMinimaContrasena)
+        {
+            return BadRequest($"La contraseña debe tener al menos {LongitudMinimaContrasena} caracteres.");
+        }
+
+        var idTexto = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (!int.TryParse(idTexto, out var id))
+        {
+            return Unauthorized();
+        }
+
+        var usuario = await _contexto.Usuarios.FindAsync(id);
+
+        if (usuario is null || !usuario.Activo || !usuario.DebeCambiarContrasena)
+        {
+            return BadRequest("Esta cuenta no tiene una clave temporal pendiente.");
+        }
+
+        usuario.ContrasenaHash = _hasher.HashPassword(usuario, solicitud.NuevaContrasena);
+        usuario.DebeCambiarContrasena = false;
+        usuario.IntentosFallidos = 0;
+        await _contexto.SaveChangesAsync();
+
+        return Ok(new { mensaje = "Contraseña creada." });
     }
 }

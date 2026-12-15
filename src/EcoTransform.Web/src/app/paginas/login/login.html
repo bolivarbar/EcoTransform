@@ -1,4 +1,4 @@
-<!-- Pantalla de acceso de EcoTransform: marca a la izquierda y formularios a la derecha -->
+﻿<!-- Pantalla de acceso de EcoTransform: marca a la izquierda y formularios a la derecha -->
 <main class="pantalla-acceso">
 
   <!-- Panel izquierdo: logotipo y eslogan -->
@@ -78,6 +78,32 @@
             <button type="button" class="enlace" (click)="cambiarModo('registro')">
               Crear una cuenta
             </button>
+          </div>
+        }
+
+        @case ('cambiar') {
+          <form (ngSubmit)="crearContrasena()" autocomplete="off">
+            <p class="ayuda">Ingresó con una clave temporal. Cree su propia contraseña para continuar.</p>
+
+            <label for="definitiva">Nueva contraseña (mínimo 8 caracteres)</label>
+            <input id="definitiva" name="definitiva" [type]="verContrasena() ? 'text' : 'password'"
+                   [(ngModel)]="nuevaContrasena" autocomplete="new-password" />
+
+            <label for="repetida">Repita la contraseña</label>
+            <input id="repetida" name="repetida" [type]="verContrasena() ? 'text' : 'password'"
+                   [(ngModel)]="confirmar" autocomplete="new-password" />
+
+            <button type="button" class="enlace" (click)="alternarContrasena()">
+              {{ verContrasena() ? 'Ocultar contraseñas' : 'Mostrar contraseñas' }}
+            </button>
+
+            <button type="submit" [disabled]="cargando()">
+              {{ cargando() ? 'Guardando...' : 'Guardar contraseña' }}
+            </button>
+          </form>
+
+          <div class="enlaces">
+            <button type="button" class="enlace" (click)="salir()">Salir</button>
           </div>
         }
 
