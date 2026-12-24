@@ -32,6 +32,12 @@ public class EcoTransformDbContext : DbContext
     // Códigos temporales para recuperar la contraseña.
     public DbSet<TokenRecuperacion> TokensRecuperacion => Set<TokenRecuperacion>();
 
+    // Inventario de materiales (módulo 04).
+    public DbSet<Almacen> Almacenes => Set<Almacen>();
+    public DbSet<TipoMovimiento> TiposMovimiento => Set<TipoMovimiento>();
+    public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
+    public DbSet<ExistenciaLote> ExistenciasLote => Set<ExistenciaLote>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -132,6 +138,22 @@ public class EcoTransformDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(t => t.UsuarioId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Inventario (esquema inventario).
+        modelBuilder.Entity<Almacen>().ToTable("Almacenes", "inventario");
+        modelBuilder.Entity<TipoMovimiento>().ToTable("TiposMovimiento", "inventario");
+
+        modelBuilder.Entity<MovimientoInventario>(entidad =>
+        {
+            entidad.ToTable("MovimientosInventario", "inventario");
+            entidad.Property(m => m.CantidadKg).HasPrecision(10, 2);
+        });
+
+        modelBuilder.Entity<ExistenciaLote>(entidad =>
+        {
+            entidad.ToTable("ExistenciasLote", "inventario");
+            entidad.Property(e => e.CantidadKg).HasPrecision(10, 2);
         });
     }
 }

@@ -135,15 +135,6 @@ public class LotesController : ControllerBase
             return BadRequest("El tipo de material no existe o está inactivo.");
         }
 
-        // Identificador del usuario que registra el lote, tomado del token JWT.
-        int? usuarioId = null;
-        var valorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (int.TryParse(valorId, out var idLeido))
-        {
-            usuarioId = idLeido;
-        }
-
         // Genera el código del lote con el formato LOT-AAAA-NNNN.
         var anio = DateTime.UtcNow.Year;
         var consecutivo = await _contexto.Lotes.CountAsync(l => l.FechaRecepcion.Year == anio) + 1;
@@ -159,7 +150,7 @@ public class LotesController : ControllerBase
             ContaminacionMedida = solicitud.ContaminacionMedida,
             Estado = EstadoLote.Recibido,
             Observaciones = solicitud.Observaciones,
-            RegistradoPorId = usuarioId
+            RegistradoPorId = UsuarioActualId()
         };
 
         _contexto.Lotes.Add(lote);
@@ -171,6 +162,7 @@ public class LotesController : ControllerBase
     /// <summary>
     /// Clasifica un lote (solo ADM y REC): lo acepta o lo rechaza según los criterios
     /// de pureza y contaminación de su tipo de material.
+    /// Si queda aceptado, ingresa al inventario con su peso.
     /// </summary>
     /// <param name="id">Identificador del lote a clasificar.</param>
     [HttpPost("{id:int}/clasificar")]
@@ -184,6 +176,12 @@ public class LotesController : ControllerBase
         if (lote is null)
         {
             return NotFound();
+        }
+
+        // Un lote desactivado no puede ingresar al inventario.
+        if (!lote.Activo)
+        {
+            return Conflict("El lote está desactivado. Reactívelo para clasificarlo.");
         }
 
         // Solo se pueden clasificar lotes que aún están en estado "Recibido".
@@ -221,6 +219,39 @@ public class LotesController : ControllerBase
             ? resultado
             : $"{lote.Observaciones} | {resultado}";
 
+        // Solo los lotes aceptados ingresan al inventario.
+        if (lote.Estado == EstadoLote.Aceptado)
+        {
+            var entrada = await _contexto.TiposMovimiento
+                .FirstOrDefaultAsync(t => t.Codigo == "ENTRADA");
+            var almacen = await _contexto.Almacenes
+                .OrderBy(a => a.Id)
+                .FirstOrDefaultAsync(a => a.Activo);
+
+            if (entrada is null || almacen is null)
+            {
+                return Conflict("Falta configurar el inventario (tipo ENTRADA o bodega).");
+            }
+
+            _contexto.MovimientosInventario.Add(new MovimientoInventario
+            {
+                LoteId = lote.Id,
+                AlmacenId = almacen.Id,
+                TipoMovimientoId = entrada.Id,
+                CantidadKg = lote.PesoKg,
+                RegistradoPorId = UsuarioActualId(),
+                Observaciones = "Entrada por lote aceptado."
+            });
+
+            _contexto.ExistenciasLote.Add(new ExistenciaLote
+            {
+                LoteId = lote.Id,
+                AlmacenId = almacen.Id,
+                CantidadKg = lote.PesoKg
+            });
+        }
+
+        // Un solo guardado: estado, movimiento y saldo se graban juntos o ninguno.
         await _contexto.SaveChangesAsync();
 
         return Ok(lote);
@@ -331,5 +362,15 @@ public class LotesController : ControllerBase
         await _contexto.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Id del usuario que inició sesión, tomado del token JWT.
+    /// </summary>
+    private int? UsuarioActualId()
+    {
+        return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            ? id
+            : null;
     }
 }
